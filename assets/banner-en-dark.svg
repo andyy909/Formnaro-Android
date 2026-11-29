@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="Formnaro CAD for Android – CAD that fits your tablet.">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#2D333A" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="420" rx="20" fill="#24292F"/>
+  <rect x="760" y="0" width="520" height="420" fill="url(#grid)" opacity="0.9"/>
+  <rect width="1280" height="420" rx="20" fill="none" stroke="#3C444D"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="836" y="82" width="372" height="256" rx="22" fill="#1D2329" stroke="#7FA9D6" stroke-width="3"/>
+    <rect x="856" y="102" width="332" height="216" rx="6" fill="#24292F" stroke="#3C444D" stroke-width="2"/>
+    <path d="M1022 112V308M866 210H1178" stroke="#A3ADB7" stroke-width="1" stroke-dasharray="14 5 3 5" opacity="0.6"/>
+    <rect x="926" y="144" width="192" height="132" rx="10" fill="#2D333A" stroke="#7FA9D6" stroke-width="3"/>
+    <circle cx="1022" cy="210" r="38" stroke="#D9A04A" stroke-width="3"/>
+    <circle cx="950" cy="168" r="9" stroke="#7FA9D6" stroke-width="3"/>
+    <circle cx="1094" cy="168" r="9" stroke="#7FA9D6" stroke-width="3"/>
+    <circle cx="950" cy="252" r="9" stroke="#7FA9D6" stroke-width="3"/>
+    <circle cx="1094" cy="252" r="9" stroke="#7FA9D6" stroke-width="3"/>
+    <path d="M926 284V304M1118 284V304M926 297H1118M926 297l9-4v8zM1118 297l-9-4v8z" stroke="#A3ADB7" stroke-width="1.5"/>
+    <path d="M1049 183L1063 154L1188 30L1206 48L1082 172Z" fill="#2D333A" stroke="#D9A04A" stroke-width="3"/>
+    <path d="M1063 154L1082 172" stroke="#D9A04A" stroke-width="3"/>
+  </g>
+  <g font-family="Archivo, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <text x="64" y="92" font-size="26" font-weight="700" fill="#A3ADB7" letter-spacing="0.5">FORMNARO CAD · ANDROID</text>
+    <rect x="64" y="108" width="56" height="5" rx="2.5" fill="#D9A04A"/>
+    <text x="62" y="188" font-size="64" font-weight="800" fill="#E6EAEE" letter-spacing="-1.5">CAD that fits</text>
+    <text x="62" y="258" font-size="64" font-weight="800" fill="#E6EAEE" letter-spacing="-1.5">your tablet.</text>
+    <text x="64" y="310" font-size="22" fill="#E6EAEE">Sketch with a pen, model parts and operate joints.</text>
+    <text x="64" y="350" font-size="18" fill="#A3ADB7">Runs locally on Android 10+ · no account · no internet needed to model</text>
+  </g>
+</svg>

@@ -1,63 +1,124 @@
-<p align="center"><img src="assets/formano-mini-icon.png" alt="Formnaro-App-Symbol" width="84"></p>
-
-<h1 align="center">Formnaro CAD für Android</h1>
-
-<p align="center">Mit dem Stift skizzieren, Baugruppen konstruieren und technische Zeichnungen am Tablet erstellen.</p>
+<p align="center">
+  <a href="https://formnaro.de/">
+    <img src="assets/banner-de-dark.svg" alt="Formnaro CAD für Android – CAD für dein Tablet. Mit dem Stift skizzieren, Teile formen, Gelenke bewegen." width="100%">
+  </a>
+</p>
 
 <p align="center">
-  <a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk"><img src="https://img.shields.io/badge/Android_APK_laden-0.5.0--r13-2F5D8C?style=for-the-badge&amp;logo=android&amp;logoColor=white&amp;labelColor=1D2329" alt="Formnaro CAD 0.5.0-r13 für Android herunterladen"></a>
-  <a href="https://github.com/andyy909/Formnaro-cad"><img src="https://img.shields.io/badge/Formnaro_f%C3%BCr-Windows-C8892B?style=for-the-badge&amp;logo=windows&amp;logoColor=white&amp;labelColor=1D2329" alt="Formnaro für Windows"></a>
+  <a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk"><img src="https://img.shields.io/badge/Android_APK_laden-0.5.0--r13-C8892B?style=for-the-badge&logo=android&logoColor=white&labelColor=1D2329" alt="Formnaro CAD 0.5.0-r13 für Android herunterladen"></a>
+  <a href="https://github.com/andyy909/Formnaro-cad/blob/main/README.de.md"><img src="https://img.shields.io/badge/Formnaro_f%C3%BCr-Windows-2F5D8C?style=for-the-badge&logo=windows&logoColor=white&labelColor=1D2329" alt="Formnaro für Windows"></a>
 </p>
 
 <p align="center">
   <a href="LICENSE.txt"><img src="https://img.shields.io/badge/Lizenz-MIT-56616C?style=flat-square" alt="MIT-Lizenz für den Formnaro-Code"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-56616C?style=flat-square" alt="Android 10 und neuer">
+  <img src="https://img.shields.io/badge/Konto-nicht_n%C3%B6tig-56616C?style=flat-square" alt="Kein Konto nötig">
   <img src="https://img.shields.io/badge/Modellieren-offline-56616C?style=flat-square" alt="Offline modellieren">
 </p>
 
 <p align="center">
-  <a href="https://formnaro.de/">Website</a> ·
+  <a href="https://formnaro.de/"><b>Website</b></a> ·
+  <a href="#download">Download</a> ·
+  <a href="#vom-pc-ans-tablet-und-zurück">Tablet und PC</a> ·
+  <a href="#was-du-auf-dem-tablet-machen-kannst">Funktionen</a> ·
   <a href="https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13">Release-Hinweise</a> ·
   <a href="BUILD.md">Build-Anleitung</a> ·
   <a href="README.md">English</a>
 </p>
 
-![Farbiger Präzisionsschraubstock auf der Formnaro-Arbeitsfläche für Android](assets/tablet-vise.png)
+<p align="center">
+  <a href="assets/vise-dark.webp"><img src="assets/vise-dark.webp" alt="Farbiger Präzisionsschraubstock auf der Formnaro-Arbeitsfläche für Android" width="720"></a>
+</p>
 
-*Aus FNPACK importierter und ausgewählter Präzisionsschraubstock beim Test auf dem Galaxy Tab S7+.*
+<p align="center"><sub>Aus FNPACK importierter und ausgewählter Präzisionsschraubstock beim Test auf dem Galaxy Tab S7+.</sub></p>
 
-## Download und Installation
+---
 
-| Ausgabe | Dateien |
-| --- | --- |
-| **0.5.0-r13** · Android 10+ | [APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk) · [SHA-256-Prüfsummen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/SHA256SUMS.txt) · [Alle Release-Dateien](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13) |
+## Download
 
-Vorausgesetzt sind Android System WebView ab Chromium 113 und ein Gerät mit WebGL 2. Öffne die APK aus deinen Downloads und erlaube der verwendeten App bei Bedarf die Installation aus dieser Quelle. Installiere das Update über die vorhandene GitHub-Version 0.4.0. Exportiere wichtige Projekte vorher. Wenn Android eine abweichende Signatur oder eine neuere installierte Version meldet, behalte die bestehende App mit ihren lokalen Projekten.
+Formnaro CAD wird direkt über die **APK** installiert. Du brauchst kein Konto und zum Modellieren keine Internetverbindung.
+
+| Ausgabe | Schwerpunkte | Download |
+| --- | --- | --- |
+| **0.5.0-r13** · stabil | Baugruppenbaum und gekoppelte Gelenke, STEP-Baugruppen mit Teilnamen, verdeckte Kanten in Zeichnungen | **[APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk)** (≈ 19 MB) · [Release-Hinweise](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13) · [SHA-256](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/SHA256SUMS.txt) |
+
+<details>
+<summary><b>Quellarchive</b></summary>
+
+| Version | App | CAD-Kern | Hinweise |
+| --- | --- | --- | --- |
+| **0.5.0-r13** | [App-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-App-Quellen.zip) | [Kernel-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Kernel-Quellen.zip) | [Drittanbieterhinweise](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Drittanbieterhinweise.zip) · [Lizenzen und Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Lizenzen-und-Quellen.md) |
+
+</details>
+
+## Vom PC ans Tablet und zurück
+
+Am PC eine Fläche anklicken, am Tablet mit dem Stift darauf zeichnen und zurücksenden: Der Durchbruch erscheint im 3D-Modell. Beide Geräte arbeiten über dein **lokales Netz** zusammen.
+
+[![Eine Fläche des Schraubstocks öffnet sich am Tablet, mit dem Stift entsteht eine 16-mm-Bohrung, die am PC im Modell erscheint](assets/tablet-to-pc-de.gif)](https://formnaro.de/#tablet)
+
+[Video ansehen](https://formnaro.de/#tablet) · [Formnaro für Windows](https://github.com/andyy909/Formnaro-cad/blob/main/README.de.md)
+
+<sub>Aufgenommen mit einem Galaxy Tab S7+ und einem Entwicklungsstand der App, gekoppelt mit Formnaro 0.150.0 unter Windows. Stift und Kontaktmarkierungen sind eingeblendet, die Berechnung läuft in 10-facher Geschwindigkeit.</sub>
+
+**Geräte koppeln**
+
+1. Verbinde beide Geräte mit demselben Netz.
+2. Erstelle unter Windows über **Projekte → Tablet verbinden** eine Einladung.
+3. Öffne auf dem Tablet **CAD-Projekt → Mit PC verbinden** und scanne den QR-Code oder gib den Kopplungscode ein.
+
+## Ein Blick in die App
+
+| **Flächenskizze** · mit dem Stift zeichnen | **CAD-Arbeitsbereich** · Kante verrunden |
+| :---: | :---: |
+| [![Skizze auf einer Körperfläche mit bemaßtem Kreis und Stift](assets/face-sketch.webp)](assets/face-sketch.webp) | [![CAD-Projekt mit der Vorschau einer verrundeten Kante und Maßen](assets/tablet-cad.webp)](assets/tablet-cad.webp) |
+| **Bemaßte Skizze** · benannte Parameter | **Skizzenblock** · freihändige Notizen |
+| [![Skizze einer Montageplatte mit vier Bohrungen und editierbaren Maßen](assets/cad-sketch.webp)](assets/cad-sketch.webp) | [![Skizzenblock mit Freihandstrichen und Stiftwerkzeugen](assets/sketchbook.webp)](assets/sketchbook.webp) |
+
+<sub>Echte App-Aufnahmen aus verschiedenen Entwicklungsständen; in der Flächenskizze ist der Stift eingeblendet. Zum Vergrößern anklicken.</sub>
 
 ## Was du auf dem Tablet machen kannst
 
-| Bereich | Funktionen |
+| | |
 | --- | --- |
-| **Hauptansicht** | Teile per Touch oder Stift markieren, alle sichtbaren Teile auswählen, Baugruppenbaum und Gelenke einblenden und gekoppelte Gelenke bewegen. |
-| **CAD-Arbeitsbereich** | Auf einer Körperfläche skizzieren, Maße eingeben und parametrische Merkmale erzeugen. Verdeckte Kanten als gestrichelte Zeichenhilfe einblenden. |
-| **Technische Zeichnungen** | Verdeckte Kanten ein- oder ausblenden und die Einstellung beim SVG-Export übernehmen. |
-| **Projekt- und Dateiaustausch** | OCAD öffnen und speichern, STEP importieren und exportieren und unterstützte FNPACK-Projekte öffnen. STEP-Baugruppen behalten ihre Struktur und Teilnamen. Teilfarben aus STEP und FNPACK erscheinen in der Vorschau und in der Hauptansicht. |
-| **Skizzenblock** | Mit dem S Pen freihändig zeichnen und Seiten als Notizen an ein gekoppeltes Windows-Projekt senden. |
+| **Teile anordnen** | Per Touch oder Stift markieren, alle sichtbaren Teile auf einmal auswählen, Baugruppenbaum ein- und ausblenden |
+| **Gelenke bewegen** | Gelenke einblenden und gekoppelte Gelenke in der Hauptansicht bewegen |
+| **Teile konstruieren** | Auf einer Körperfläche skizzieren, Maße eingeben und parametrische Merkmale erzeugen, mit verdeckten Kanten als gestrichelter Zeichenhilfe |
+| **Zeichnungen erstellen** | Verdeckte Kanten ein- oder ausblenden; der SVG-Export übernimmt die Einstellung |
+| **Modelle austauschen** | OCAD öffnen und speichern, STEP importieren und exportieren, unterstützte FNPACK-Projekte öffnen |
+| **Baugruppen erhalten** | STEP-Baugruppen behalten Struktur und Teilnamen; Teilfarben aus STEP und FNPACK erscheinen in Vorschau und Hauptansicht |
+| **Notizen machen** | Mit dem S Pen zeichnen und Seiten an ein gekoppeltes Windows-Projekt senden |
 
-| Bemaßte CAD-Skizze | Freihand-Skizzenblock |
-| :---: | :---: |
-| [![Skizze einer Montageplatte mit vier Bohrungen und editierbaren Maßen](assets/cad-sketch.webp)](assets/cad-sketch.webp) | [![Skizzenblock mit Freihandstrichen und Stiftwerkzeugen](assets/sketchbook.webp)](assets/sketchbook.webp) |
+## Gut zu wissen
 
-## Mit Formnaro unter Windows arbeiten
+| | |
+| --- | --- |
+| **Aktuelle Version** | Formnaro CAD 0.5.0-r13 |
+| **Voraussetzungen** | Android 10+, Android System WebView ab Chromium 113, WebGL 2 |
+| **Internet** | Zum Modellieren nicht nötig; die Kopplung nutzt dein lokales Netz |
+| **Preis** | Kostenlos; Formnaros eigener Code steht unter MIT |
+| **Grenze** | OCAD-Export bis 50 MiB |
+| **Geprüft** | Kaltstarts und Projekterhalt auf einem Galaxy Tab S7+; Start, OCAD-Import und Zeichnungsberechnung im Emulator mit WebView 113 |
 
-Modellieren und Skizzieren laufen lokal. Für die Kopplung müssen beide Geräte im selben Netz sein. Erstelle unter Windows über **Projekte → Tablet verbinden** eine Einladung. Öffne auf dem Tablet **CAD-Projekt → Mit PC verbinden** und scanne den QR-Code oder gib den Kopplungscode ein.
+Die [Dokumentation zu 0.4.0](https://github.com/andyy909/Formnaro-Android/tree/v0.4.0#verified-compatibility) beschreibt die frühere Kompatibilitätsprüfung mit Windows.
 
-Die [Dokumentation zu 0.4.0](https://github.com/andyy909/Formnaro-Android/tree/v0.4.0#verified-compatibility) beschreibt die frühere Windows-Kompatibilitätsprüfung. Für 0.5.0-r13 wurden Kaltstarts und Projekterhalt auf einem Galaxy Tab S7+ sowie Start, OCAD-Import und Zeichnungsberechnung im Emulator mit WebView 113 geprüft. Der OCAD-Export ist auf 50 MiB begrenzt.
+## Schnellstart
 
-## Quellcode und Rückmeldungen
+1. Lade die [APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk) auf dein Tablet.
+2. Öffne sie aus deinen Downloads und erlaube der verwendeten App bei Bedarf die Installation aus dieser Quelle.
+3. Starte Formnaro CAD und platziere eine Form oder öffne ein Projekt.
 
-[Build-Anleitung](BUILD.md) · [Anwendungs- und CAD-Kernquellen, Drittanbieterhinweise und Lizenzen](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13) · [Fehler melden](https://github.com/andyy909/Formnaro-Android/issues/new)
+**Update von der GitHub-Version 0.4.0:** Exportiere wichtige Projekte und installiere die APK dann über die vorhandene App.
 
-Nenne beim Melden die App-Version, das Gerät, die Android-Version und die Schritte zum Nachstellen. Bei Problemen mit der Kopplung hilft auch die Windows-Version.
+> [!IMPORTANT]
+> Wenn Android eine abweichende Signatur oder eine neuere installierte Version meldet, behalte die bestehende App mit ihren lokalen Projekten.
+
+## Mitmachen, Quellcode und Lizenz
+
+Fehler gefunden oder eine Idee? Eröffne ein [Issue](https://github.com/andyy909/Formnaro-Android/issues/new) und nenne App-Version, Gerät, Android-Version und die Schritte zum Nachstellen. Bei Problemen mit der Kopplung hilft auch die Windows-Version.
+
+Die [Build-Anleitung](BUILD.md) erklärt den Bau aus dem Quellcode. Formnaros eigener Code steht unter **[MIT](LICENSE.txt)**. Drittanbieterkomponenten behalten ihre eigenen Lizenzen, zu finden bei den [Release-Dateien](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13).
 
 <sub>Das App-Symbol basiert auf dem von Google veröffentlichten Android-Roboter unter <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. <a href="https://developer.android.com/distribute/marketing-tools/brand-guidelines#android-robot">Namensnennung</a>.</sub>
+
+<p align="center"><sub><a href="https://formnaro.de/">formnaro.de</a> · Für Werkstatt, Modellbau und 3D-Druck</sub></p>
