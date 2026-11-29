@@ -1,14 +1,14 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'de.formnaro.mini'
-    compileSdk 35
+    compileSdk 36
     buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'de.formnaro.cad.tabletpilot'
         minSdk 29
-        targetSdk 35
-        versionCode 63
-        versionName '0.5.0'
+        targetSdk 36
+        versionCode 66
+        versionName '0.6.0'
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

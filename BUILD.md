@@ -6,7 +6,7 @@ The Android app lives in [mini/](mini/). It shares the CAD renderer and file for
 
 - Node.js 22.16 or newer and npm
 - JDK 17
-- Android SDK Platform 35 and Android SDK Build-Tools
+- Android SDK Platform 36 and Android SDK Build-Tools
 - Gradle 8.11.1 on Windows
 
 Set `ANDROID_HOME` to the SDK directory. Set `FORMNARO_GRADLE` to the full path to `gradle.bat` if needed. The Windows helper can locate an existing Gradle 8.11.1 wrapper distribution in the user profile.

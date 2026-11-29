@@ -1,7 +1,7 @@
 import {cadIdentity} from '../../src/cad-affine.js';
 import {cadPermanentlyVisible} from '../../src/cad-isolation.js';
 import {parseTabletCadModel} from './tablet-cad-model-text.js';
-import {parseCadProject} from '../../src/cad-project.js';
+import {readTabletSketchFile} from './tablet-sketch-import.js';
 import {cadSketchRecipe, resolveCadSketch} from '../../src/cad-sketch.js';
 import {flags} from '../../src/organization.js';
 import {templates, templateSketch} from './cad-tablet-templates.js';
@@ -1194,16 +1194,10 @@ export function createTabletCadWorkspace({
     const result = await bridge.openTabletSketch();
     if (result.error) throw Error(result.error);
     if (!result.ok) return;
-    const source = parseCadProject(result.text.replace(/^\uFEFF/, ''));
-    const node = source.nodes.length === 1 ? source.nodes[0] : null;
-    if (source.attachedSketch) {
-      const {name, sketch} = source.attachedSketch;
-      fileSketch = {name: name || 'Geladene Skizze', sketch};
-    } else if (node?.source === 'native' && node.recipe?.type === 'sketch') {
-      fileSketch = {name: node.name || 'Geladene Skizze', sketch: node.recipe.sketch};
-    } else {
-      throw Error('Eine .ocad-Datei mit einer gespeicherten Skizze wählen.');
-    }
+    const name = result.name ?? 'Tablet-Skizze.ocad';
+    if (!/\.ocad$/i.test(name)) throw Error('Für diesen Schritt eine gespeicherte OCAD-Skizze wählen.');
+    const imported = readTabletSketchFile({...result, name});
+    fileSketch = {name: imported.name || 'Geladene Skizze', sketch: imported.sketch};
     refreshSketchSources();
     sketchSource.value = 'file:';
   });

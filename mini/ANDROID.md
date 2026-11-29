@@ -37,6 +37,15 @@ Signierungs- und Aktualisierungspfad festgelegt werden.
   Fenster an der Titelleiste oder wechsle mit **Vollbild** zur großen Ansicht.
 - **Speichern/Öffnen/Importieren/Exportieren:** Android-Dateiauswahl.
   STL-Export umfasst weiterhin nur markierte sichtbare Teile.
+- **2D-Skizze → Maße und Details → Skizze öffnen:** Lädt eine OCAD-Skizze
+  oder übernimmt Linien, Kreise und Kreisbögen aus SVG oder ASCII-DXF als
+  bearbeitbare Geometrie. Bei DXF ohne Längeneinheit wird die Einheit vor
+  dem Import abgefragt. Für eine Extrusion braucht die Skizze geschlossene
+  Konturen mit einem Außenprofil.
+- **Foto oder PDF als Vorlage:** Zeichenvorlage zum kalibrierten Nachzeichnen.
+  Bei einem mehrseitigen PDF lässt sich eine Seite auswählen. Unterstützt
+  werden PDF-Dateien bis 40 MiB und 100 Seiten. Die ausgewählte Seite wird
+  lokal mit bis zu 1600 Pixeln an der längsten Kante gerastert.
 - Android-Zurück schließt zuerst einen Dialog oder bricht eine Vorschau ab;
   ansonsten wird nach Sicherung die App geschlossen.
 
@@ -79,7 +88,7 @@ Frames sind gesperrt. Es gibt keinen allgemeinen Dateipfadzugriff aus JavaScript
 Systemdateien werden ausschließlich über das Storage Access Framework geöffnet.
 Der Renderer und die Modelloperationen bleiben gemeinsame Mini-Quellen.
 
-Voraussetzungen: Node >=22.16, JDK 17, Android SDK 35 und Buildtools,
+Voraussetzungen: Node >=22.16, JDK 17, Android SDK 36 und Buildtools,
 Gradle 8.11.1. `ANDROID_HOME` und bei Bedarf `FORMNARO_GRADLE` setzen.
 Der Buildhelfer erkennt unter Windows das lokale SDK und eine vorhandene
 Gradle-8.11.1-Wrapperinstallation. Für andere Installationen den absoluten
