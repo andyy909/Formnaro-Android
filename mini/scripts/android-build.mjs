@@ -15,5 +15,5 @@ if(!gradle){const base=path.join(process.env.USERPROFILE||process.env.HOME,'.gra
 if(!gradle)throw Error('Gradle 8.11.1 installieren und FORMNARO_GRADLE auf gradle.bat setzen.');
 run(gradle,['--no-daemon','assembleDebug'],path.join(root,'android'));
 const output=path.resolve(process.env.FORMNARO_ANDROID_OUTPUT||path.join(root,'work/android-output'));mkdirSync(output,{recursive:true});
-const target=path.join(output,'Formnaro-Mini-Android-0.5.0-test1.apk');copyFileSync(path.join(root,'android/app/build/outputs/apk/debug/app-debug.apk'),target);
+const target=path.join(output,'Formnaro-Mini-Android-0.6.0-test1.apk');copyFileSync(path.join(root,'android/app/build/outputs/apk/debug/app-debug.apk'),target);
 writeFileSync(target+'.sha256',createHash('sha256').update(readFileSync(target)).digest('hex')+'  '+path.basename(target)+'\n');console.log('Tablet-Testausgabe: '+target);

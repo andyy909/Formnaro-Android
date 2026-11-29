@@ -102,7 +102,7 @@ npm run test:touch
 npm run build:android
 ```
 
-Standardausgabe: `mini/work/android-output/Formnaro-Mini-Android-0.5.0-test1.apk`
+Standardausgabe: `mini/work/android-output/Formnaro-Mini-Android-0.6.0-test1.apk`
 mit SHA256-Datei; `FORMNARO_ANDROID_OUTPUT` setzt ein anderes Ausgabeverzeichnis.
 Android-Build und Desktop-Build liegen getrennt unter `dist-android` und `dist`.
 Für die Android-Prüfung startet man einen frischen eigenen Emulator, installiert
