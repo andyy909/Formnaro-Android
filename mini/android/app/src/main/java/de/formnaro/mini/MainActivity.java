@@ -60,9 +60,15 @@ public class MainActivity extends Activity {
     // Owned by the file executor. A new share replaces any undelivered image.
     private JSONObject sharedSketchPhoto;
     private Pending picker;
+    private Pending sketchPhotoRead;
+    private PdfChoice pdfChoice;
     private static class Pending {
         int id; String action; byte[] bytes; File packageFile; JavaScriptReplyProxy reply;
         Pending(int id,String action,byte[] bytes,JavaScriptReplyProxy reply){this.id=id;this.action=action;this.bytes=bytes;this.reply=reply;}
+    }
+    private static class PdfChoice {
+        final File file; final Pending pending; AlertDialog dialog;
+        PdfChoice(File file, Pending pending){this.file=file;this.pending=pending;}
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -70,6 +76,7 @@ public class MainActivity extends Activity {
         pcTransfer=new TabletPcTransfer(new TabletPcPeers(getApplicationContext()));
         packages = new TabletFnpackFiles(new File(getCacheDir(), "cad-packages"));
         io.execute(packages::pruneAbandoned);
+        io.execute(() -> TabletSketchPdf.pruneCache(getCacheDir()));
         web=new WebView(this){
             @Override public boolean dispatchTouchEvent(MotionEvent event){
                 return sketchTouch.dispatch(event, getWidth(), getHeight(), this::dispatchWebTouch);
@@ -490,6 +497,99 @@ public class MainActivity extends Activity {
         return decodeSketchPhoto(ImageDecoder.createSource(getContentResolver(), uri), false);
     }
 
+    private void openSketchPhoto(Pending pending, Uri uri) throws Exception {
+        String name = documentName(uri, "Vorlage");
+        String mime = getContentResolver().getType(uri);
+        if (TabletSketchPdf.isPdf(mime, name)) {
+            openPdfSketchPhoto(pending, uri);
+            return;
+        }
+        finishSketchPhoto(pending, readSketchPhoto(uri));
+    }
+
+    private void openPdfSketchPhoto(Pending pending, Uri uri) throws Exception {
+        File file = TabletSketchPdf.copyToCache(getContentResolver(), uri, getCacheDir());
+        try {
+            int pages = TabletSketchPdf.pageCount(file);
+            if (pages == 1) {
+                finishSketchPhoto(pending, TabletSketchPdf.render(file, 0));
+                return;
+            }
+            File choiceFile = file;
+            file = null;
+            runOnUiThread(() -> choosePdfPage(pending, choiceFile, pages));
+        } finally {
+            if (file != null) file.delete();
+        }
+    }
+
+    private void choosePdfPage(Pending pending, File file, int pages) {
+        if (sketchPhotoRead != pending || isDestroyed() || isFinishing()) {
+            file.delete();
+            return;
+        }
+        String[] labels = new String[pages];
+        for (int index = 0; index < pages; index++) labels[index] = "Seite " + (index + 1);
+        PdfChoice choice = new PdfChoice(file, pending);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("PDF-Seite wählen")
+                .setItems(labels, (ignored, index) -> {
+                    if (pdfChoice != choice) return;
+                    pdfChoice = null;
+                    io.execute(() -> {
+                        try { finishSketchPhoto(pending, TabletSketchPdf.render(file, index)); }
+                        catch (Exception error) { failSketchPhoto(pending, error); }
+                        finally { file.delete(); }
+                    });
+                })
+                .setNegativeButton("Abbrechen", (ignored, which) -> cancelPdfChoice(choice))
+                .setOnCancelListener(ignored -> cancelPdfChoice(choice))
+                .create();
+        choice.dialog = dialog;
+        pdfChoice = choice;
+        try {
+            dialog.show();
+        } catch (RuntimeException error) {
+            pdfChoice = null;
+            file.delete();
+            failSketchPhoto(pending, new IOException("PDF-Seite konnte nicht ausgewählt werden.", error));
+        }
+    }
+
+    private void cancelPdfChoice(PdfChoice choice) {
+        if (pdfChoice != choice) return;
+        pdfChoice = null;
+        if (choice.dialog != null) choice.dialog.dismiss();
+        choice.file.delete();
+        try { finishSketchPhoto(choice.pending, new JSONObject().put("ok", false)); } catch (org.json.JSONException ignored) {}
+    }
+
+    private void closePdfChoice() {
+        sketchPhotoRead = null;
+        PdfChoice choice = pdfChoice;
+        pdfChoice = null;
+        if (choice == null) return;
+        if (choice.dialog != null) choice.dialog.dismiss();
+        choice.file.delete();
+    }
+
+    private void finishSketchPhoto(Pending pending, JSONObject result) throws org.json.JSONException {
+        // Raster payloads are serialized by the file executor before the UI sends them.
+        String message = new JSONObject().put("id", pending.id).put("result", result).toString();
+        runOnUiThread(() -> {
+            if (sketchPhotoRead != pending) return;
+            sketchPhotoRead = null;
+            try { pending.reply.postMessage(message); } catch (Exception ignored) {}
+        });
+    }
+
+    private void failSketchPhoto(Pending pending, Exception error) {
+        try {
+            String message = error.getMessage() == null ? "Vorlage konnte nicht geöffnet werden." : error.getMessage();
+            finishSketchPhoto(pending, new JSONObject().put("ok", false).put("error", message));
+        } catch (org.json.JSONException ignored) {}
+    }
+
     private JSONObject decodeSketchPhoto(ImageDecoder.Source source, boolean pngOnly) throws Exception {
         // Decode the document's orientation and keep only a bounded image for tracing.
         Bitmap photo = ImageDecoder.decodeBitmap(source, (decoder, info, input) -> {
@@ -550,10 +650,11 @@ public class MainActivity extends Activity {
             if (next.packageFile.length() < 64) throw new IOException("Ungültiges Geometriepaket.");
         }
         runOnUiThread(()->{try{
-            if(picker!=null)throw new IOException("Ein Dateidialog ist bereits geöffnet.");picker=next;
+            if(picker!=null || sketchPhotoRead!=null)throw new IOException("Eine Dateiauswahl läuft bereits.");picker=next;
             Intent intent=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(saveStep?"application/step":saveDrawing?"image/svg+xml":save?"application/octet-stream":"*/*");
             if (openPhoto) {
-                intent.setType("image/*");
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/pdf"});
                 intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
             }
             if (save) {
@@ -638,7 +739,16 @@ public class MainActivity extends Activity {
         }
         if(request!=41||picker==null)return;Pending p=picker;picker=null;
         if(result!=RESULT_OK||data==null||data.getData()==null){try{respond(p.reply,p.id,new JSONObject().put("ok",false));}catch(Exception ignored){}return;}
-        Uri uri=data.getData();io.execute(()->{try{
+        Uri uri=data.getData();
+        if (p.action.equals("openSketchPhoto")) {
+            sketchPhotoRead = p;
+            io.execute(() -> {
+                try { openSketchPhoto(p, uri); }
+                catch (Exception error) { failSketchPhoto(p, error); }
+            });
+            return;
+        }
+        io.execute(()->{try{
             if (p.packageFile != null) {
                 try (InputStream in = new FileInputStream(p.packageFile); OutputStream out = getContentResolver().openOutputStream(uri,"wt")) {
                     if (out == null) throw new IOException("Geometriepaket nicht schreibbar.");
@@ -658,11 +768,16 @@ public class MainActivity extends Activity {
                 }
             }
             else if (p.action.equals("openImport")) respond(p.reply, p.id, readImport(uri));
-            else if (p.action.equals("openSketchPhoto")) respond(p.reply, p.id, readSketchPhoto(uri));
             else if (p.action.equals("openCadStep")) respond(p.reply, p.id, readStep(uri, documentName(uri, "Import.step")));
-            else {
-                int limit = p.action.equals("openTabletSketch") ? SKETCH : PROJECT;
+            else if (p.action.equals("openTabletSketch")) {
+                String name = documentName(uri, "Tablet-Skizze.ocad");
+                String lowerName = name.toLowerCase(Locale.ROOT);
+                int limit = lowerName.endsWith(".svg") || lowerName.endsWith(".dxf") ? 4 * 1024 * 1024 : SKETCH;
                 byte[] bytes = read(getContentResolver().openInputStream(uri), limit);
+                respond(p.reply, p.id, ok().put("name", name).put("text", new String(bytes, StandardCharsets.UTF_8)));
+            }
+            else {
+                byte[] bytes = read(getContentResolver().openInputStream(uri), PROJECT);
                 respond(p.reply, p.id, ok().put("text", new String(bytes, StandardCharsets.UTF_8)));
             }
         }catch(Exception e){fail(p.reply,p.id,e);}});
@@ -708,6 +823,6 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed(){web.evaluateJavascript("window.dispatchEvent(new Event('mini-back'))",null);}
     @Override protected void onPause(){sketchTouch.clearProximity();web.evaluateJavascript("window.dispatchEvent(new Event('mini-background'))",null);super.onPause();}
-    @Override protected void onDestroy(){startupPanel.removeCallbacks(startupTimeout);network.shutdownNow();io.execute(pcTransfer::close);io.execute(packages::close);io.shutdown();web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){closePdfChoice();startupPanel.removeCallbacks(startupTimeout);network.shutdownNow();io.execute(pcTransfer::close);io.execute(packages::close);io.shutdown();web.destroy();super.onDestroy();}
 }
 

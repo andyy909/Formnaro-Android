@@ -13,7 +13,7 @@ export function mountTabletSketchPhoto(board, {pick, launchCutout, showStatus, h
   const open = document.createElement('button');
   open.type = 'button';
   open.id = 'tablet-sketch-photo-open';
-  open.textContent = 'Foto als Vorlage …';
+  open.textContent = 'Foto oder PDF als Vorlage …';
   const cutout = document.createElement('button');
   cutout.type = 'button';
   cutout.id = 'tablet-sketch-photo-cutout';
@@ -226,7 +226,7 @@ export function mountTabletSketchPhoto(board, {pick, launchCutout, showStatus, h
     loupeControl.hidden = opacityControl.hidden;
     calibrate.hidden = !visible;
     measure.hidden = !visible || !reference;
-    calibrate.textContent = reference ? 'Foto-Maßstab ändern …' : 'Foto-Maßstab setzen …';
+    calibrate.textContent = reference ? 'Vorlagenmaßstab ändern …' : 'Vorlagenmaßstab setzen …';
   }
 
   function setOpacity(value) {
@@ -266,7 +266,7 @@ export function mountTabletSketchPhoto(board, {pick, launchCutout, showStatus, h
           reference = {points: next.points, mm};
           measurement = null;
           updatePhotoControls();
-          showStatus('Foto-Referenz: ' + format.format(mm) + ' mm');
+          showStatus('Vorlagenmaßstab gesetzt · ' + format.format(mm) + ' mm');
         }
         stopPicking();
         draw();
@@ -420,12 +420,12 @@ export function mountTabletSketchPhoto(board, {pick, launchCutout, showStatus, h
       const result = await pick();
       if (disposed) return;
       if (!result.ok) {
-        if (result.error) showStatus('Foto konnte nicht geöffnet werden.');
+        if (result.error) showStatus(result.error);
         return;
       }
       usePhoto(result);
-    } catch {
-      if (!disposed) showStatus('Foto konnte nicht geöffnet werden.');
+    } catch (error) {
+      if (!disposed) showStatus(error?.message || 'Foto konnte nicht geöffnet werden.');
     } finally {
       open.disabled = false;
     }

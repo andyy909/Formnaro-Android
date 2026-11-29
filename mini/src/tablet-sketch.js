@@ -1,6 +1,6 @@
 import {Matrix4, Quaternion, Vector3} from 'three';
 import {createCadSketchUI} from '../../src/cad-sketch-ui.js';
-import {parseCadProject} from '../../src/cad-project.js';
+import {readTabletSketchFile, tabletDxfUnitControls} from './tablet-sketch-import.js';
 import {connectTabletSketchInput} from './tablet-sketch-input.js';
 import {mountTabletSketchLayout} from './tablet-sketch-layout.js';
 import {createTabletDrawingDimensions, editTabletDrawingDimension} from './tablet-sketch-draw-dimensions.js';
@@ -181,27 +181,41 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
     const header = document.createElement('div');
     header.className = 'tablet-sketch-header';
     const importButton = document.createElement('button');
-    importButton.textContent = 'Skizze (.ocad) öffnen …';
+    importButton.textContent = 'Skizze öffnen (OCAD, SVG, DXF) …';
     importButton.hidden = isPracticing || !!bodyFace;
+    const finishImport = (importedSketch) => {
+      open(importedSketch, key, session?.target, {replace: true});
+      if (importedSketch.notes) toast(importedSketch.notes);
+    };
     importButton.onclick = async () => {
+      header.querySelector('.tablet-sketch-import-unit')?.remove();
+      status.textContent = '';
+      importButton.disabled = true;
       try {
         const file = await bridge.openTabletSketch();
+        if (!dialog.open || !importButton.isConnected) return;
         if (!file.ok) {
           if (file.error) throw Error(file.error);
           return;
         }
-        const project = parseCadProject(file.text);
-        if (project.attachedSketch) {
-          open({sketch: project.attachedSketch.sketch, name: project.attachedSketch.name}, key, session?.target, {replace: true});
-          return;
+        const importedSketch = readTabletSketchFile(file);
+        if (importedSketch.withUnit) {
+          const controls = tabletDxfUnitControls((unit) => {
+            status.textContent = '';
+            try {
+              finishImport(importedSketch.withUnit(unit));
+            } catch (error) {
+              status.textContent = error.message;
+            }
+          });
+          status.after(controls);
+        } else {
+          finishImport(importedSketch);
         }
-        const node = project.nodes[0];
-        if (project.nodes.length !== 1 || node?.source !== 'native' || node.recipe?.type !== 'sketch') {
-          throw Error('Eine .ocad-Datei mit genau einem Skizzenkörper auswählen.');
-        }
-        open({sketch: node.recipe.sketch, frame: node.transform, name: node.name}, key, session?.target, {replace: true});
       } catch (error) {
         status.textContent = error.message;
+      } finally {
+        importButton.disabled = false;
       }
     };
     const gestures = document.createElement('button');
