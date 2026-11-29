@@ -27,10 +27,10 @@
 </p>
 
 <p align="center">
-  <a href="assets/vise-dark.webp"><img src="assets/vise-dark.webp" alt="Colour-coded precision vise on the Formnaro Android workplane" width="720"></a>
+  <a href="assets/vise-tablet-stylus.webp"><img src="assets/vise-tablet-stylus.webp" alt="Colour-coded precision vise in the full Formnaro interface, framed by a tablet with a stylus" width="900"></a>
 </p>
 
-<p align="center"><sub>Precision vise imported from FNPACK and selected on the Galaxy Tab S7+ during testing.</sub></p>
+<p align="center"><sub>Detailed precision vise imported from FNPACK, shown in the Formnaro Android interface within a tablet mockup.</sub></p>
 
 ---
 
@@ -57,7 +57,11 @@ Click a face on the PC, draw on it with the pen, send it back: the through-hole 
 
 [![A face of the vise opens on the tablet, a 16 mm hole is drawn with the pen and appears in the model on the PC](assets/tablet-to-pc-en.gif)](https://formnaro.de/en/#tablet)
 
-[Tablet videos on formnaro.de](https://formnaro.de/en/#tablet) · [Formnaro for Windows](https://github.com/andyy909/Formnaro-cad)
+**The whole recording as a video** (0:42, no sound):
+
+https://github.com/user-attachments/assets/9e74efeb-8ca4-4f93-b8fa-9ebb66206cb2
+
+[More tablet videos on formnaro.de](https://formnaro.de/en/#tablet) · [Formnaro for Windows](https://github.com/andyy909/Formnaro-cad)
 
 <sub>Recorded with a Galaxy Tab S7+ and a development build, paired with Formnaro 0.150.0 on Windows. The pen and contact markers were added in editing; the calculation is shown at 10× speed.</sub>
 
@@ -71,9 +75,9 @@ Click a face on the PC, draw on it with the pen, send it back: the through-hole 
 
 | **Face sketch** · drawing with the pen | **CAD editor** · rounding an edge |
 | :---: | :---: |
-| [![Sketch on a part face with a dimensioned circle and a pen](assets/face-sketch.webp)](assets/face-sketch.webp) | [![CAD project with the preview of a rounded edge and measured dimensions](assets/tablet-cad.webp)](assets/tablet-cad.webp) |
-| **2D sketch** · gear with keyway and lightening slots | **Sketchbook** · freehand notes |
-| [![2D sketch of an 18-tooth gear with keyway, slots, bolt circle and dashed construction circles](assets/gear-sketch.webp)](assets/gear-sketch.webp) | [![Sketchbook with freehand strokes and pen controls](assets/sketchbook.webp)](assets/sketchbook.webp) |
+| [![Sketch on a part face with a dimensioned circle and a pen](assets/face-sketch-gallery.webp)](assets/face-sketch-gallery.webp) | [![CAD project with the preview of a rounded edge and measured dimensions](assets/tablet-cad-gallery.webp)](assets/tablet-cad-gallery.webp) |
+| **2D sketch** · gear with keyway and lightening slots | **Sketchbook** · freehand perspective drawing |
+| [![2D sketch of an 18-tooth gear with keyway, slots, bolt circle and dashed construction circles](assets/gear-sketch-gallery.webp)](assets/gear-sketch-gallery.webp) | [![Sketchbook with a freehand perspective drawing of a part](assets/sketchbook-gallery.webp)](assets/sketchbook-gallery.webp) |
 
 <sub>Actual app recordings from different development stages, with the German interface; pen overlay in the face sketch. The gear is a prepared sketch, opened in the 0.5.0-r13 interface in a desktop browser. Click to enlarge.</sub>
 

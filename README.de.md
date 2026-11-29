@@ -27,10 +27,10 @@
 </p>
 
 <p align="center">
-  <a href="assets/vise-dark.webp"><img src="assets/vise-dark.webp" alt="Farbiger Präzisionsschraubstock auf der Formnaro-Arbeitsfläche für Android" width="720"></a>
+  <a href="assets/vise-tablet-stylus.webp"><img src="assets/vise-tablet-stylus.webp" alt="Farbiger Präzisionsschraubstock in der vollständigen Formnaro-Oberfläche, mit Tablet-Rahmen und Stift" width="900"></a>
 </p>
 
-<p align="center"><sub>Aus FNPACK importierter und ausgewählter Präzisionsschraubstock beim Test auf dem Galaxy Tab S7+.</sub></p>
+<p align="center"><sub>Detaillierter Präzisionsschraubstock aus FNPACK in der Formnaro-Android-Oberfläche, gezeigt in einem Tablet-Mockup.</sub></p>
 
 ---
 
@@ -57,7 +57,11 @@ Am PC eine Fläche anklicken, am Tablet mit dem Stift darauf zeichnen und zurüc
 
 [![Eine Fläche des Schraubstocks öffnet sich am Tablet, mit dem Stift entsteht eine 16-mm-Bohrung, die am PC im Modell erscheint](assets/tablet-to-pc-de.gif)](https://formnaro.de/#tablet)
 
-[Video ansehen](https://formnaro.de/#tablet) · [Formnaro für Windows](https://github.com/andyy909/Formnaro-cad/blob/main/README.de.md)
+**Die ganze Aufnahme als Video** (0:42, ohne Ton):
+
+https://github.com/user-attachments/assets/3fb093eb-c19e-467c-a625-5c32e08ec2ca
+
+[Mehr auf formnaro.de](https://formnaro.de/#tablet) · [Formnaro für Windows](https://github.com/andyy909/Formnaro-cad/blob/main/README.de.md)
 
 <sub>Aufgenommen mit einem Galaxy Tab S7+ und einem Entwicklungsstand der App, gekoppelt mit Formnaro 0.150.0 unter Windows. Stift und Kontaktmarkierungen sind eingeblendet, die Berechnung läuft in 10-facher Geschwindigkeit.</sub>
 
@@ -71,9 +75,9 @@ Am PC eine Fläche anklicken, am Tablet mit dem Stift darauf zeichnen und zurüc
 
 | **Flächenskizze** · mit dem Stift zeichnen | **CAD-Arbeitsbereich** · Kante verrunden |
 | :---: | :---: |
-| [![Skizze auf einer Körperfläche mit bemaßtem Kreis und Stift](assets/face-sketch.webp)](assets/face-sketch.webp) | [![CAD-Projekt mit der Vorschau einer verrundeten Kante und Maßen](assets/tablet-cad.webp)](assets/tablet-cad.webp) |
-| **2D-Skizze** · Zahnrad mit Passfedernut und Aussparungen | **Skizzenblock** · freihändige Notizen |
-| [![2D-Skizze eines Zahnrads mit 18 Zähnen, Passfedernut, Langlöchern, Lochkreis und gestrichelten Hilfskreisen](assets/gear-sketch.webp)](assets/gear-sketch.webp) | [![Skizzenblock mit Freihandstrichen und Stiftwerkzeugen](assets/sketchbook.webp)](assets/sketchbook.webp) |
+| [![Skizze auf einer Körperfläche mit bemaßtem Kreis und Stift](assets/face-sketch-gallery.webp)](assets/face-sketch-gallery.webp) | [![CAD-Projekt mit der Vorschau einer verrundeten Kante und Maßen](assets/tablet-cad-gallery.webp)](assets/tablet-cad-gallery.webp) |
+| **2D-Skizze** · Zahnrad mit Passfedernut und Aussparungen | **Skizzenblock** · perspektivische Bauteilskizze |
+| [![2D-Skizze eines Zahnrads mit 18 Zähnen, Passfedernut, Langlöchern, Lochkreis und gestrichelten Hilfskreisen](assets/gear-sketch-gallery.webp)](assets/gear-sketch-gallery.webp) | [![Skizzenblock mit einer perspektivischen Freihandskizze eines Bauteils](assets/sketchbook-gallery.webp)](assets/sketchbook-gallery.webp) |
 
 <sub>Echte App-Aufnahmen aus verschiedenen Entwicklungsständen; in der Flächenskizze ist der Stift eingeblendet. Das Zahnrad ist eine vorbereitete Skizze, geöffnet in der Oberfläche von 0.5.0-r13 im PC-Browser. Zum Vergrößern anklicken.</sub>
 
