@@ -72,10 +72,10 @@ Am PC eine Fläche anklicken, am Tablet mit dem Stift darauf zeichnen und zurüc
 | **Flächenskizze** · mit dem Stift zeichnen | **CAD-Arbeitsbereich** · Kante verrunden |
 | :---: | :---: |
 | [![Skizze auf einer Körperfläche mit bemaßtem Kreis und Stift](assets/face-sketch.webp)](assets/face-sketch.webp) | [![CAD-Projekt mit der Vorschau einer verrundeten Kante und Maßen](assets/tablet-cad.webp)](assets/tablet-cad.webp) |
-| **Bemaßte Skizze** · benannte Parameter | **Skizzenblock** · freihändige Notizen |
-| [![Skizze einer Montageplatte mit vier Bohrungen und editierbaren Maßen](assets/cad-sketch.webp)](assets/cad-sketch.webp) | [![Skizzenblock mit Freihandstrichen und Stiftwerkzeugen](assets/sketchbook.webp)](assets/sketchbook.webp) |
+| **2D-Skizze** · Zahnrad mit Passfedernut und Aussparungen | **Skizzenblock** · freihändige Notizen |
+| [![2D-Skizze eines Zahnrads mit 18 Zähnen, Passfedernut, Langlöchern, Lochkreis und gestrichelten Hilfskreisen](assets/gear-sketch.webp)](assets/gear-sketch.webp) | [![Skizzenblock mit Freihandstrichen und Stiftwerkzeugen](assets/sketchbook.webp)](assets/sketchbook.webp) |
 
-<sub>Echte App-Aufnahmen aus verschiedenen Entwicklungsständen; in der Flächenskizze ist der Stift eingeblendet. Zum Vergrößern anklicken.</sub>
+<sub>Echte App-Aufnahmen aus verschiedenen Entwicklungsständen; in der Flächenskizze ist der Stift eingeblendet. Das Zahnrad ist eine vorbereitete Skizze, geöffnet in der Oberfläche von 0.5.0-r13 im PC-Browser. Zum Vergrößern anklicken.</sub>
 
 ## Was du auf dem Tablet machen kannst
 

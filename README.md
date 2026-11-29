@@ -72,10 +72,10 @@ Click a face on the PC, draw on it with the pen, send it back: the through-hole 
 | **Face sketch** · drawing with the pen | **CAD editor** · rounding an edge |
 | :---: | :---: |
 | [![Sketch on a part face with a dimensioned circle and a pen](assets/face-sketch.webp)](assets/face-sketch.webp) | [![CAD project with the preview of a rounded edge and measured dimensions](assets/tablet-cad.webp)](assets/tablet-cad.webp) |
-| **Dimensioned sketch** · named parameters | **Sketchbook** · freehand notes |
-| [![Mounting plate sketch with four holes and editable dimensions](assets/cad-sketch.webp)](assets/cad-sketch.webp) | [![Sketchbook with freehand strokes and pen controls](assets/sketchbook.webp)](assets/sketchbook.webp) |
+| **2D sketch** · gear with keyway and lightening slots | **Sketchbook** · freehand notes |
+| [![2D sketch of an 18-tooth gear with keyway, slots, bolt circle and dashed construction circles](assets/gear-sketch.webp)](assets/gear-sketch.webp) | [![Sketchbook with freehand strokes and pen controls](assets/sketchbook.webp)](assets/sketchbook.webp) |
 
-<sub>Actual app recordings from different development stages, with the German interface; pen overlay in the face sketch. Click to enlarge.</sub>
+<sub>Actual app recordings from different development stages, with the German interface; pen overlay in the face sketch. The gear is a prepared sketch, opened in the 0.5.0-r13 interface in a desktop browser. Click to enlarge.</sub>
 
 ## What you can do on the tablet
 
