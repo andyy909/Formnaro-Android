@@ -1,0 +1,56 @@
+.sketch-modal{max-width:min(1050px,96vw)!important;width:1050px}.sketch-editor{display:grid;grid-template-columns:minmax(280px,1fr) minmax(320px,1fr);gap:20px}.sketch-editor fieldset{border:1px solid var(--border,#687984);border-radius:8px;margin-bottom:8px;padding:8px}.sketch-editor input{width:100%;min-width:0;padding:5px 6px;font-size:12px}.sketch-editor label{display:block;margin:6px 0;font-size:12px}.sketch-variable{display:grid;grid-template-columns:1fr 1.5fr 45px 26px;gap:4px;margin:4px 0;align-items:center}.sketch-variable output{font-size:12px;overflow-wrap:anywhere}.sketch-variable button{padding:4px}#sketch-board{width:100%;aspect-ratio:1;background:#1b2935;touch-action:none;border-radius:8px;cursor:crosshair}#sketch-board .grid{stroke:#405567;stroke-width:.12}#sketch-board .axis{stroke:#89a3b6;stroke-width:.25}#sketch-board .contour{fill:#66acb63b;stroke:#68d3dd;stroke-width:.5}#sketch-board .vertex{fill:#ffc358}#sketch-preview-3d{height:170px;background:#1c2a36;border-radius:8px;overflow:hidden}#sketch-preview-3d canvas{width:100%!important;height:170px!important}#sketch-points{max-height:200px;overflow:auto}#sketch-points label{display:grid;grid-template-columns:70px 1fr 1fr;gap:5px}#sketch-message{min-height:30px;font-size:11px;margin:8px 0}.sketch-editor .small-note{margin:5px 0;font-size:10px}.sketch-editor .modal-actions{position:sticky;bottom:0;background:inherit;padding:5px 0;margin-top:5px}#sketch-dimensions{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.sketch-editor [hidden]{display:none!important}@media(max-width:700px){.sketch-editor{grid-template-columns:1fr}}
+.sketch-scale-handle {
+  fill: var(--accent, #2585a3);
+  stroke: #fff;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.sketch-editor input{height:28px;min-height:0;box-sizing:border-box}.sketch-editor label{margin:3px 0}.sketch-variable{margin:2px 0}.sketch-variable button,#sketch-variable-add{min-height:28px;padding:3px 6px}.sketch-editor .modal-actions{position:static}
+.sketch-canvas-toolbar{display:flex;align-items:end;gap:5px;flex-wrap:wrap;margin:5px 0}.sketch-canvas-toolbar label{flex:1;min-width:90px}.sketch-canvas-toolbar input,.sketch-canvas-toolbar select{width:100%;max-width:180px}.sketch-canvas-toolbar button{min-height:28px;padding:4px 7px;font-size:11px}#sketch-board .grid,#sketch-board .axis,#sketch-board .contour{vector-effect:non-scaling-stroke;stroke-width:1px}#sketch-board .vertex.selected{fill:#fff;stroke:#ffad22;stroke-width:2px;vector-effect:non-scaling-stroke}#sketch-board[data-tool=pan]{cursor:grab}#sketch-board[data-tool=select]{cursor:default}.sketch-expanded{max-width:96vw!important;width:1800px!important;max-height:94vh;overflow:auto}.sketch-expanded .sketch-editor{grid-template-columns:minmax(360px,2fr) minmax(280px,1fr)}.sketch-expanded #sketch-board{height:65vh;aspect-ratio:auto}@media(max-width:800px){.sketch-expanded .sketch-editor{grid-template-columns:1fr}.sketch-expanded #sketch-board{height:55vh}}
+#sketch-profile-tools{margin:5px 0}#sketch-profile-fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}#sketch-profile-element{width:100%}.sketch-profile-active #sketch-board{height:48vh;aspect-ratio:auto}.sketch-profile-active.sketch-expanded #sketch-board{height:52vh}#sketch-board .construction{stroke:#e4b858;stroke-width:1.5;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+
+#sketch-edit-tools{border:1px solid var(--border,#687984);border-radius:8px;padding:8px;margin-bottom:8px}#sketch-edit-tools summary{cursor:pointer;font-size:12px;font-weight:600}.sketch-direct-row{display:grid!important;grid-template-columns:100px 1fr auto;gap:6px;align-items:center}.sketch-direct-row button{padding:4px 7px;min-height:28px;font-size:11px}#sketch-edit-tools input[type=checkbox]{width:auto;height:auto;display:inline}
+
+.sketch-editor .modal-actions{position:sticky;bottom:0;z-index:4;background:var(--panel,#fff);padding:8px 0}.sketch-editor #sketch-message{position:sticky;bottom:52px;z-index:3;background:var(--panel,#fff);padding:4px 0}
+
+#sketch-attachment-pick{width:min(400px,calc(100% - 24px));max-height:calc(100% - 84px);overflow:auto;z-index:90}#sketch-attachment-pick header{display:flex;justify-content:space-between;align-items:center;gap:12px}#sketch-attachment-controls label{display:block}#sketch-attachment-controls select{width:100%}#sketch-attachment-target{font-size:11px;overflow-wrap:anywhere}
+[data-theme=dark] .sketch-editor .modal-actions,[data-theme=dark] .sketch-editor #sketch-message{background:#212f3e}
+#sketch-contour-link{border-color:var(--accent,#ae6d16);margin-bottom:8px;}
+#sketch-contour-source,#sketch-contour-status{overflow-wrap:anywhere;}
+#sketch-contour-link .ai-controls{display:flex;flex-wrap:wrap;gap:6px;}
+
+#sketch-constraints label{display:block;margin:6px 0}#sketch-constraints select,#sketch-constraints input{width:100%;max-width:100%}#sketch-constraints-status,#sketch-constraints-list{overflow-wrap:anywhere;font-size:12px}#sketch-constraints-list{padding-left:18px}#sketch-constraints-list li{margin:6px 0}#sketch-constraints-list button{margin-left:6px;padding:3px 6px;font-size:11px}
+#sketch-board .constraint-highlight,#sketch-board .constraint-conflict{fill:none;stroke:#ffce39;stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}#sketch-board .constraint-conflict{stroke:#ff5c61}#sketch-board .constraint-dimension{fill:#fff3a8;paint-order:stroke;stroke:#17232e;stroke-width:3px;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;user-select:none}#sketch-board .constraint-dimension.selected{fill:#ffc853}#sketch-constraints-list li.selected{background:#ffe29a44;border-radius:4px}.sketch-constraint-direct-editor{display:flex;align-items:end;gap:5px;margin:5px 0}.sketch-constraint-direct-editor label{flex:1}
+#sketch-board .constraint-element-hit{fill:none;stroke:transparent;stroke-width:10px;vector-effect:non-scaling-stroke;pointer-events:stroke}#sketch-board:not([data-tool=select]) .constraint-element-hit{pointer-events:none}
+#sketch-board .constraint-element-hit.selected{stroke:#ffc85399}#sketch-board .constraint-element-hit.conflict{stroke:#ff5c6199}
+
+#sketch-board .contour.contour-open{fill:none;}
+
+#sketch-board[data-tool=move] { cursor: move; }
+#sketch-board .sketch-drawing-preview {
+  fill: #65c2d328;
+  stroke: #8de5ed;
+  pointer-events: none;
+}
+#sketch-board .sketch-drawing-preview > * { vector-effect: non-scaling-stroke; stroke-width: 1.4px; }
+#sketch-board .sketch-align-anchor {
+  fill: #f7c35144;
+  stroke: #f7c351;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.sketch-align-tools:not([hidden]) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  border: 1px solid var(--border, #476678);
+  border-radius: 8px;
+  background: var(--panel, #243844);
+  color: var(--text, #e8f0f4);
+  font-size: 13px;
+}

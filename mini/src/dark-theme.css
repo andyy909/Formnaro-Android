@@ -1,0 +1,81 @@
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --dark-base: #151f28;
+  --dark-panel: #1e2d38;
+  --dark-control: #293c49;
+  --dark-hover: #354e5d;
+  --dark-border: #4a6575;
+  --dark-text: #eef5f8;
+  --dark-muted: #b1c5d0;
+  --dark-accent: #95d9e5;
+  --dark-active: #245765;
+  --panel: var(--dark-panel);
+  --border: var(--dark-border);
+  --line: var(--dark-border);
+}
+
+[data-theme="dark"] body { background: var(--dark-base); color: var(--dark-text); }
+[data-theme="dark"] :is(header, footer, aside, dialog, .tool-menu, .toolbar, .view-buttons,
+  .object-row, .library-card, #point-panel, #busy, #library-location-controls,
+  .handle-readout, .gesture-dialog .gesture-heading, .gesture-row) {
+  background: var(--dark-panel);
+  color: var(--dark-text);
+  border-color: var(--dark-border);
+}
+[data-theme="dark"] .gesture-dialog { background: var(--dark-base); color: var(--dark-text); }
+[data-theme="dark"] :is(.command-bar, .tablet-controls, .shape-tabs, .folder-heading, .segmented,
+  .badge, .own-shape img, .library-card > img) {
+  background: var(--dark-control);
+  color: var(--dark-text);
+  border-color: var(--dark-border);
+}
+[data-theme="dark"] :is(.tool-divider, .toolbar i) { background: var(--dark-border); }
+[data-theme="dark"] :is(.brand strong, .brand-icon span) { color: #ffb797; }
+[data-theme="dark"] :is(button, input:not([type=file],[type=color]), select, textarea) {
+  background: var(--dark-control);
+  color: var(--dark-text);
+  border-color: var(--dark-border);
+}
+[data-theme="dark"] :is(.command-bar button.tool, .toolbar button, .view-buttons button, .shape-tabs button,
+  .object-row button, .segmented button, .welcome button) { background: transparent; }
+[data-theme="dark"] button:hover:not(:disabled) {
+  background: var(--dark-hover);
+  border-color: var(--dark-accent);
+}
+[data-theme="dark"] :is(button.primary, button[aria-pressed="true"], button[aria-expanded="true"],
+  .toolbar button.active, .command-bar button.active, .segmented button.active,
+  .shape-tabs button[aria-selected="true"], .object-row.selected, .tablet-cad-tree-row.is-selected) {
+  background: var(--dark-active);
+  color: var(--dark-text);
+  border-color: var(--dark-accent);
+}
+[data-theme="dark"] :focus-visible { outline: 2px solid var(--dark-accent); outline-offset: 2px; }
+[data-theme="dark"] :is(.command-bar .tool img, .toolbar img, .rotate-handle img) {
+  filter: brightness(0) invert(.88);
+}
+[data-theme="dark"] :is(.subtle, .document span, .local-note, .local-note > span:last-child,
+  .field-label, .color-label, .parameter, .quality label, .triplet label, .triplet-title,
+  .objects .section-heading span, .placement-settings label, .selection-tools span,
+  .own-shape-paging, .own-shape-controls > label, .library-card small, #library-location-controls small,
+  #library-location-path, #point-panel small, .tool-menu p, .tool-menu dt, dialog p,
+  .gesture-settings h3, .gesture-toggle small, .tablet-controls small,
+  .tablet-cad-tree-meta, .tablet-cad-tree-empty, .tablet-cad-tree-row.is-source,
+  .tablet-cad-tree-props dt, #tablet-cad-project-status, #tablet-cad-project-face-hint) {
+  color: var(--dark-muted);
+}
+[data-theme="dark"] :is(#viewport, #tablet-cad-project-viewport) { background: var(--dark-base); }
+[data-theme="dark"] .welcome { background: #151f28eb; }
+[data-theme="dark"] :is(.welcome h2, .welcome p, .welcome-mark, .viewport-bottom, .viewport-bottom b,
+  #tablet-cad-project-attachment) { color: var(--dark-accent); }
+[data-theme="dark"] :is(.welcome-mark, .welcome button) { border-color: var(--dark-border); }
+[data-theme="dark"] #placement-hint {
+  background: var(--dark-active);
+  color: var(--dark-text);
+  border-color: var(--dark-border);
+}
+[data-theme="dark"] #toast.error { background: #884734; }
+[data-theme="dark"] dialog::backdrop { background: #0b131bc2; }
+[data-theme="dark"] .tablet-sketch-dialog {
+  --panel: var(--dark-panel);
+  --border: var(--dark-border);
+}

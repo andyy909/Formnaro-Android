@@ -1,0 +1,14 @@
+.ai-meter{border:1px solid #c9dce2;border-radius:12px;padding:14px;margin:14px 0;background:linear-gradient(135deg,#f4fafb,#fff);color:#183d4c}
+#modal:has([data-settings-page="ai"]:not([hidden]) #ai-usage-meter){width:min(1040px,calc(100vw - 36px));max-width:calc(100vw - 36px)}
+#ai-usage-meter .ai-meter-tabs button[aria-pressed=true]{background:#087f92;color:#fff;border-color:#087f92}
+[data-theme=dark] #ai-usage-meter button:not([aria-pressed=true]){background:#29424d;color:#e6f1f5;border-color:#47606b}
+[data-theme=dark] #ai-usage-meter button:not([aria-pressed=true]):hover{background:#345561;color:#fff}
+.ai-meter-heading,.ai-meter-tabs,.ai-meter-filters{display:flex;align-items:center;gap:10px}.ai-meter-heading{justify-content:space-between}.ai-meter h3{margin:0;font-size:16px}.ai-meter-tabs{margin:12px 0}.ai-meter-tabs button[aria-pressed=true]{background:#087f92;color:#fff;border-color:#087f92}.ai-meter-filters{align-items:flex-end;margin-bottom:12px;flex-wrap:wrap}.ai-meter-filters label{display:grid;gap:4px;font-size:12px;flex:1;min-width:180px}.ai-meter-filters select{width:100%}
+.ai-meter-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:10px 0}.ai-meter-card{background:#fff;border:1px solid #d8e5e9;border-radius:9px;padding:11px;display:flex;flex-direction:column;gap:6px;min-width:0}.ai-meter-card span{font-size:11px;color:#52717c}.ai-meter-card strong{font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.ai-meter-card small{font-size:10px;color:#52717c}
+.ai-meter-table-wrap{overflow:auto;margin:12px 0}.ai-meter table{width:100%;border-collapse:collapse;font-size:11px;min-width:530px}.ai-meter th,.ai-meter td{text-align:right;padding:9px 7px;border-bottom:1px solid #dbe6ea;font-variant-numeric:tabular-nums;vertical-align:top}.ai-meter th:first-child,.ai-meter td:first-child{text-align:left;min-width:125px}.ai-meter th{color:#52717c;font-weight:600}.ai-meter-bar{display:block;min-height:4px;margin-top:6px;background:#168b9c;border-radius:4px}.ai-meter-bar[data-category=rebuild]{background:#8660b7}.ai-meter-bar[data-category=create]{background:#4a83cb}.ai-meter-bar[data-category=help]{background:#b77a21}.ai-meter-bar[data-category=other]{background:#8a969b}.ai-meter .small-note{font-size:11px;line-height:1.55;margin:8px 0}
+[data-theme=dark] .ai-meter,body.dark .ai-meter{background:#172a34;color:#e6f1f5;border-color:#36515c}[data-theme=dark] .ai-meter-card,body.dark .ai-meter-card{background:#203641;border-color:#36515c}[data-theme=dark] .ai-meter-card span,[data-theme=dark] .ai-meter-card small,[data-theme=dark] .ai-meter th{color:#b7ccd5}
+
+.ai-meter-models { list-style: none; padding: 0; margin: 0 0 12px; }
+.ai-meter-models li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.ai-meter-models .ai-meter-bar { margin-bottom: 4px; }
+.ai-meter-models small { font-size: 11px; }

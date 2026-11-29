@@ -1,0 +1,55 @@
+.tablet-number-pad {
+  position: fixed;
+  z-index: 30;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(188px, calc(100vw - 20px));
+  max-height: calc(100dvh - 44px);
+  overflow: auto;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid #b4c7d1;
+  border-radius: 12px;
+  background: #f7fafc;
+  color: #293b49;
+  box-shadow: 0 6px 20px #172a4250;
+}
+.tablet-number-pad::backdrop { background: transparent; pointer-events: none; }
+.tablet-number-pad > strong {
+  display: block;
+  padding: 2px 4px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.tablet-number-pad output {
+  display: block;
+  margin: 2px 0 6px;
+  min-height: 32px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #e5edf2;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font: 600 19px/26px Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.tablet-number-pad output.replace-on-type { color: #4c6776; }
+.tablet-number-pad .number-pad-error { display: block; padding: 2px 4px 5px; color: #9f481f; }
+.number-pad-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+.number-pad-operators:not([hidden]) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; grid-column: 1 / -1; }
+.tablet-number-pad .number-pad-keys button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 2px;
+  font-size: 16px;
+  touch-action: manipulation;
+}
+.number-pad-keys .number-pad-formula { grid-column: 1 / -1; }
+[data-theme="dark"] .tablet-number-pad {
+  background: #1e2c37;
+  color: #e7f0f6;
+  border-color: #506b7a;
+}
+[data-theme="dark"] .tablet-number-pad output { background: #15222c; }
+[data-theme="dark"] .tablet-number-pad output.replace-on-type { color: #acd0df; }
+[data-theme="dark"] .tablet-number-pad .number-pad-error { color: #ffb797; }

@@ -1,0 +1,187 @@
+.tablet-controls,.android-brand{display:none}
+.android body{height:100dvh;display:flex;flex-direction:column;font-family:Roboto,'Segoe UI',sans-serif}
+.android header{height:64px;flex:none;padding:8px 12px;gap:12px}
+.android .brand{font-size:17px}.android .brand small{display:none}.android .brand-icon{width:34px;height:38px;font-size:20px}
+.android .desktop-brand,.android .brand-icon>span{display:none}
+.android .android-brand{display:block}
+.android .brand-icon {
+  display: block;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  background: #0e1727 url('../android/app/src/main/res/drawable-nodpi/formnaro_launcher_mark.png') center / 160% no-repeat;
+  color: transparent;
+  border: 1px solid #455973;
+  padding: 0;
+}
+.android .document{margin:0}.android .document span{font-size:10px}
+.android nav button{min-height:44px;padding:8px 10px}
+.android .command-bar{flex:none;overflow-x:auto;justify-content:flex-start;min-height:54px;scrollbar-width:thin}
+.android .command-bar .tool-spacer{min-width:8px}.android .command-bar button.tool{min-width:44px;min-height:44px}
+.android .tablet-controls{display:flex;align-items:center;gap:6px;padding:5px 10px;background:#e7eff2;flex:none;overflow-x:auto}
+.android .tablet-controls button{min-height:44px;padding:8px 12px}.android button[aria-pressed=true]{background:#315969;color:white;border-color:#315969}
+.android .tablet-controls small{color:#537180;white-space:nowrap;margin-left:auto}
+@media (max-width: 600px), (max-width: 1000px) and (max-height: 480px) {
+  .android .tablet-controls > :is(#tablet-sketch, #tablet-sketchbook) { order: -1; flex: none; }
+}
+@media (max-width: 420px) {
+  .android header nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.android main {
+  --tablet-shapes-size: 180px;
+  --tablet-properties-size: 228px;
+  --tablet-shapes-width: var(--tablet-shapes-size);
+  --tablet-properties-width: var(--tablet-properties-size);
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: var(--tablet-shapes-width) minmax(240px, 1fr) var(--tablet-properties-width);
+  position: relative;
+}
+.android aside{padding:14px 10px}.android .shape{height:72px;font-size:12px;touch-action:pan-y}.android .shape svg{width:30px;height:30px}
+.android #viewport{grid-column:2;grid-row:1;min-width:0}.android aside.left{grid-column:1;grid-row:1}.android aside.right{grid-column:3;grid-row:1}
+.android input,.android select,.android textarea{font-size:16px;min-height:44px}.android input[type=checkbox]{min-height:24px;min-width:24px}
+.android .triplet input{font-size:14px}.android .parameter{font-size:12px;grid-template-columns:1fr 88px}.android .parameter input,.android .parameter select{font-size:14px}
+.android .action-grid button,.android .selection-tools button,.android .axis-buttons button{min-height:44px;font-size:12px}
+.android .selection-tools span{display:none}.android .local-note{font-size:10px}
+.android .viewport-top{top:10px;left:8px;right:8px;gap:6px;flex-wrap:wrap}.android .viewport-top button{min-height:44px}
+.android .toolbar #tablet-send-part{font-size:13px}
+.android:not([data-theme="dark"]) .toolbar #tablet-send-part{background:#315969;color:#fff}
+.android:not([data-theme="dark"]) .toolbar #tablet-send-part:hover{background:#254858}
+.android #viewport canvas{touch-action:none}.android .viewport-bottom{bottom:7px;left:8px;font-size:10px}.android .viewport-bottom span:last-child{display:none}
+.android .part-handle.height-handle{width:28px;height:28px;background:#fff;border-width:3px}
+.android .part-handle.corner-handle{
+  width:28px;
+  height:28px;
+  display:grid;
+  place-items:center;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  color:#435666;
+}
+.android .part-handle.corner-handle[hidden]{display:none}
+.android .part-handle.corner-handle::after{
+  content:'';
+  width:18px;
+  height:18px;
+  box-sizing:border-box;
+  border:2px solid currentColor;
+  border-radius:2px;
+  background:#fff;
+  box-shadow:0 1px 3px #1c334b35;
+  pointer-events:none;
+}
+.android .part-handle.corner-handle:is(:hover,.dragging){color:#2385a2}
+.android .part-handle.corner-handle:is(:hover,.dragging)::after{background:#d5f0f5}
+.android .rotate-handle{width:44px;height:44px}.android .rotate-handle img{width:25px;height:25px}
+.android footer{flex:none;height:26px;padding:0 10px}.android footer>span:last-child{display:none}
+.android dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}.android dialog button{min-height:44px}
+.android .tool-menu{max-width:calc(100vw - 16px);max-height:65dvh;overflow:auto}.android .tool-menu button{min-height:44px}
+.android #placement-hint{top:auto;bottom:38px;white-space:normal;max-width:90%;width:max-content;text-align:center}
+.android #toast{max-width:95%;white-space:normal}
+.android.hide-shapes main { --tablet-shapes-width: 0px; }
+.android.hide-shapes aside.left { display: none; }
+.android.hide-properties main { --tablet-properties-width: 0px; }
+.android.hide-properties aside.right { display: none; }
+
+.android button.tablet-panel-toggle[data-side] {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #254b5d;
+  touch-action: manipulation;
+}
+.android[data-theme="dark"] button.tablet-panel-toggle[data-side] {
+  background: transparent;
+  color: var(--dark-accent);
+}
+.android button.tablet-panel-toggle[data-side]:focus-visible { outline-offset: -3px; }
+.tablet-panel-toggle::before {
+  content: '';
+  width: 19px;
+  height: 19px;
+  border-top: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+  transform: rotate(45deg);
+}
+.tablet-panel-toggle[data-side="left"][aria-expanded="true"]::before,
+.tablet-panel-toggle[data-side="right"][aria-expanded="false"]::before {
+  transform: rotate(-135deg);
+}
+.android main > .tablet-panel-toggle[data-side="left"] { left: var(--tablet-shapes-width); }
+.android main > .tablet-panel-toggle[data-side="right"] { right: var(--tablet-properties-width); }
+@media(max-width:950px){.android main{--tablet-shapes-size:160px;--tablet-properties-size:210px;grid-template-columns:var(--tablet-shapes-width) minmax(200px,1fr) var(--tablet-properties-width)}.android .brand-icon{width:32px;height:32px}.android .brand{font-size:15px;gap:7px}.android header{gap:8px}.android nav{gap:4px}.android nav button{font-size:12px}.android .tablet-controls small{display:none}.android .viewport-top .toolbar span:last-child{display:none}}
+@media(max-width:760px){.android header{height:auto;flex-wrap:wrap}.android .document{min-width:120px}.android nav{width:100%;justify-content:space-between}.android nav button{flex:1}.android main{--tablet-side-panel:min(280px,80vw,calc(100% - 88px));--tablet-shapes-size:var(--tablet-side-panel);--tablet-properties-size:var(--tablet-side-panel);grid-template-columns:minmax(200px,1fr)}.android #viewport{grid-column:1}.android aside.left,.android aside.right{position:absolute;top:0;bottom:0;width:var(--tablet-side-panel);z-index:9;box-shadow:0 4px 20px #243f5540}.android aside.left{left:0}.android aside.right{right:0}.android .tablet-controls{gap:4px}.android .tablet-controls button{font-size:12px;padding:6px 8px}.android footer #footer-note{display:none}}
+
+.android .cad-scale-dimension:has(button:not([hidden]),input:not([hidden])) {
+  pointer-events:auto;
+  padding:0;
+}
+.android .cad-scale-dimension button,
+.android .cad-scale-dimension input {
+  min-height:44px;
+  width:136px;
+  padding:6px 8px;
+  border:0;
+  border-radius:inherit;
+  background:transparent;
+  color:inherit;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.android .cad-scale-dimension input {font-size:16px;}
+.android .cad-scale-dimension [hidden] {display:none;}
+
+.android .part-handle.side-handle {
+  width:24px;
+  height:24px;
+  min-width:0;
+  padding:0;
+  border:3px solid #e5f3f5;
+  border-radius:8px;
+  background:#2b6878;
+  cursor:move;
+}
+.android .part-handle.side-handle.dragging {background:#60bad0;}
+
+.tablet-face-sketch-list button{display:block;width:100%;margin-block:6px;text-align:left;overflow-wrap:anywhere}
+#tablet-pc-pairing{width:min(360px,calc(100vw - 24px));padding:16px}
+#tablet-pc-pairing .tablet-pc-pairing-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+#tablet-pc-pairing h2{margin:0;font-size:19px}
+#tablet-pc-pairing .tablet-pc-pairing-heading button{width:44px;font-size:20px;padding:0}
+#tablet-pc-pairing-scan{width:100%;margin-bottom:14px}
+#tablet-pc-pairing form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#tablet-pc-pairing form label{grid-column:1/-1;margin:0}
+#tablet-pc-pairing form input{width:100%;min-height:44px}
+#tablet-pc-pairing [role=status]{margin:10px 0 0}
+#tablet-pc-pairing [role=status]:empty{display:none}
+.android #tablet-tree-content { margin-top: 0; }
+.android #tablet-tree-content .folder-heading { min-height: 44px; overflow-wrap: anywhere; }
+.android .workplane-tree-children { padding-inline-start: 8px; border-inline-start: 1px solid var(--border, #8899a460); }
+.android .workplane-joints { padding: 0; list-style: none; }
+.android .workplane-joints li { margin-block: 0 12px; }
+.android .workplane-joints button { min-height: 44px; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.android .workplane-joints p { margin: 4px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+@media (min-width: 761px) {
+  .android.tablet-assembly-sidebar main { --tablet-shapes-size: 256px; }
+}
+.android .workplane-sources { margin: 0 0 6px 10px; font-size: 12px; overflow-wrap: anywhere; }
+.android .workplane-sources summary { min-height: 44px; align-content: center; cursor: pointer; }
+.android .workplane-sources ul { margin-block: 0 5px; padding-inline-start: 16px; }
+.android .workplane-motion-controls h3 { margin-block: 10px; }
+.android .workplane-motion { display: grid; gap: 4px; margin-block: 0 12px; }
+.android .workplane-motion input { width: 100%; }
+.android .workplane-motion input[type="range"] { padding: 0; touch-action: pan-y; }
+.android .workplane-motion-turns { display: flex; gap: 6px; }
+.android .workplane-motion-turns button { flex: 1; min-height: 44px; }
+.android .workplane-motion-controls [role="status"]:empty { display: none; }

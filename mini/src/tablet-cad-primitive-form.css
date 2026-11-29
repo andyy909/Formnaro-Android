@@ -1,0 +1,37 @@
+.tablet-cad-primitive-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tablet-cad-primitive-form[hidden] {
+  display: none;
+}
+
+.tablet-cad-primitive-form label {
+  display: grid;
+  align-content: end;
+  gap: 3px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.tablet-cad-primitive-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid #b8c9d3;
+  border-radius: 6px;
+  background: #fff;
+  color: #263e4b;
+}
+
+.tablet-cad-primitive-form input[aria-invalid='true'] {
+  border-color: #ae4b38;
+}

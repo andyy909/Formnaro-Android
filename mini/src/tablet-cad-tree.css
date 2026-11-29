@@ -1,0 +1,70 @@
+.tablet-cad-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--panel, #fff);
+  border: 1px solid var(--border, #d7dce2);
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+.tablet-cad-tree ul { list-style: none; margin: 0; padding: 0; }
+.tablet-cad-tree-list {
+  flex: 1;
+  min-height: 48px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tablet-cad-tree-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 10px 6px calc(10px + var(--tree-level, 0) * 18px);
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+.tablet-cad-tree-row.is-source { cursor: default; color: #5b6572; }
+.tablet-cad-tree-row.is-muted .tablet-cad-tree-name { opacity: .6; }
+.tablet-cad-tree-row.is-selected {
+  background: #e6f0ff;
+  border-color: #2f6fdd;
+  font-weight: 600;
+}
+.tablet-cad-tree-row:focus-visible { outline: 3px solid #2f6fdd; outline-offset: -2px; }
+.tablet-cad-tree-name { overflow-wrap: anywhere; }
+.tablet-cad-tree-meta { font-size: 13px; color: #5b6572; font-weight: 400; overflow-wrap: anywhere; }
+.tablet-cad-tree-empty { padding: 12px 10px; color: #5b6572; }
+.tablet-cad-tree-details {
+  box-sizing: border-box;
+  max-height: min(50%, calc(100% - 56px));
+  overflow-y: auto;
+  border-top: 1px solid var(--border, #d7dce2);
+  padding: 8px 10px 4px;
+}
+.tablet-cad-tree-details:empty { display: none; }
+.tablet-cad-tree-props {
+  display: grid;
+  grid-template-columns: minmax(max-content, auto) 1fr;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+}
+.tablet-cad-tree-props dt { color: #5b6572; }
+.tablet-cad-tree-props dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+@media (max-width: 480px) {
+  .tablet-cad-tree { font-size: 14px; }
+  .tablet-cad-tree-row { padding-right: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tablet-cad-tree-row { transition: background-color .12s; }
+}

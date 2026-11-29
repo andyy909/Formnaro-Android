@@ -1,0 +1,147 @@
+.android .gesture-dialog {
+  width: min(1080px, 100vw - 24px);
+  padding: 0;
+  background: #f7fafb;
+  color: #293f4c;
+}
+.gesture-dialog .gesture-heading {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid #d6e2e8;
+  background: #fff;
+}
+.gesture-heading h2 {font-size: 20px;}
+.gesture-dialog .gesture-content {
+  display: grid;
+  grid-template-columns: minmax(250px, .8fr) minmax(310px, 1.2fr);
+  align-items: start;
+  gap: 20px;
+  padding: 16px 20px;
+  margin: 0;
+}
+.gesture-settings h3 {
+  color: #526b79;
+  font-size: 12px;
+  margin: 12px 0 6px;
+}
+.gesture-settings section:first-child h3 {margin-top: 0;}
+.gesture-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px 0 8px;
+  margin-bottom: 4px;
+  background: #fff;
+  border: 1px solid #dce7eb;
+  border-radius: 8px;
+}
+.gesture-toggle {
+  min-height: 46px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+.gesture-toggle input {
+  flex: none;
+  margin: 0;
+  accent-color: #315969;
+}
+.gesture-toggle small {
+  display: block;
+  color: #567280;
+  font-size: 11px;
+}
+.android .gesture-row button {
+  margin: 3px 0;
+  font-size: 12px;
+}
+.gesture-defaults {margin-top: 8px;}
+.gesture-practice {
+  position: sticky;
+  top: 80px;
+  padding: 12px;
+  border: 1px solid #d6e2e8;
+  border-radius: 12px;
+  background: #fff;
+}
+.gesture-practice-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.gesture-practice-heading h3 {margin: 0; font-size: 16px;}
+.gesture-practice-heading button {font-size: 12px;}
+.gesture-dialog .gesture-instructions {
+  min-height: 44px;
+  margin: 6px 0 8px;
+  color: #354f5c;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.gesture-board {
+  position: relative;
+  height: clamp(190px, 43dvh, 430px);
+  overflow: hidden;
+  border: 1px solid #c8d7df;
+  border-radius: 8px;
+  background: #edf3f6;
+}
+.gesture-model, .gesture-sketch {position: absolute; inset: 0;}
+.gesture-model > canvas, .gesture-sketch > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.gesture-ink {
+  fill: none;
+  stroke: #258097;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gesture-dialog .gesture-feedback {
+  min-height: 19px;
+  margin: 6px 0 0;
+  color: #536e7c;
+}
+.gesture-dialog .gesture-feedback.gesture-success {color: #216846; font-weight: 600;}
+.touch-precision-cursor {
+  position: absolute;
+  z-index: 8;
+  width: 25px;
+  height: 25px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: #315969;
+  box-shadow: 0 0 0 1px white;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.touch-precision-cursor.hit {color: #c54519; border-width: 3px;}
+.touch-precision-cursor::before, .touch-precision-cursor::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 33px;
+  height: 2px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+.touch-precision-cursor::after {transform: translate(-50%, -50%) rotate(90deg);}
+@media (max-width: 760px) {
+  .gesture-dialog .gesture-content {grid-template-columns: 1fr; gap: 12px; padding: 10px;}
+  .gesture-practice {position: static; scroll-margin-top: 74px;}
+}

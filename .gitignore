@@ -1,0 +1,12 @@
+/node_modules/
+/work/
+/dist/
+/mini/dist-android/
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+*.idsig
+.env
+.env.*

@@ -1,0 +1,3 @@
+The Formnaro launcher icon adapts the Android robot artwork created and shared by Google under the Creative Commons Attribution 3.0 Unported License.
+Artwork: https://developer.android.com/distribute/marketing-tools/brand-guidelines#android-robot
+License: https://creativecommons.org/licenses/by/3.0/

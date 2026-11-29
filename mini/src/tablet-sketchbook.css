@@ -1,0 +1,164 @@
+#tablet-sketchbook-dialog[open] {
+  --sketchbook-paper: #fff;
+  --sketchbook-tools: #f5f8f9f5;
+  --sketchbook-divider: #c8d8e0;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--sketchbook-paper);
+  color: var(--text, #243944);
+}
+#tablet-sketchbook-dialog canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  background: var(--sketchbook-paper) no-repeat;
+  touch-action: none;
+  outline-offset: -3px;
+}
+#tablet-sketchbook-dialog .sketchbook-header {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "document raster close" "tools tools tools";
+  gap: 3px 6px;
+  height: auto;
+  padding: 4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
+  border: 0;
+  border-bottom: 1px solid var(--sketchbook-divider);
+  background: var(--sketchbook-tools);
+}
+#tablet-sketchbook-dialog .sketchbook-document,
+#tablet-sketchbook-dialog .sketchbook-tools {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+}
+#tablet-sketchbook-dialog .sketchbook-document { grid-area: document; }
+#tablet-sketchbook-dialog .sketchbook-tools { grid-area: tools; }
+#tablet-sketchbook-dialog .sketchbook-document h2 { padding-inline: 4px; white-space: nowrap; }
+#tablet-sketchbook-dialog .sketchbook-document label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#tablet-sketchbook-dialog .sketchbook-document select { max-width: 195px; }
+#tablet-sketchbook-dialog .sketchbook-close { grid-area: close; align-self: start; }
+#tablet-sketchbook-dialog .sketchbook-close b { display: none; }
+#tablet-sketchbook-dialog .sketchbook-grid {
+  grid-area: raster;
+  position: relative;
+  align-self: start;
+}
+#tablet-sketchbook-dialog .sketchbook-grid summary {
+  min-height: 44px;
+  padding: 8px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--sketchbook-divider);
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#tablet-sketchbook-dialog .sketchbook-grid-options {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  padding: 7px;
+  width: min(270px, 94vw);
+  color: inherit;
+  background: var(--sketchbook-tools);
+  border: 1px solid var(--sketchbook-divider);
+  border-radius: 9px;
+  box-shadow: 0 6px 24px #14283735;
+}
+#tablet-sketchbook-dialog .sketchbook-grid-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding-inline: 6px;
+  cursor: pointer;
+}
+#tablet-sketchbook-dialog .sketchbook-grid-options input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #31798a;
+}
+#tablet-sketchbook-dialog .sketchbook-grid-options div[role="group"] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+#tablet-sketchbook-dialog [data-book="grid-custom"] { grid-column: 1 / -1; }
+#tablet-sketchbook-dialog button,
+#tablet-sketchbook-dialog select { min-height: 44px; }
+#tablet-sketchbook-dialog button { padding-inline: 9px; }
+#tablet-sketchbook-dialog button[aria-pressed="true"] {
+  color: white;
+  background: #245968;
+  border-color: #72aebd;
+}
+#tablet-sketchbook-dialog footer {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  min-height: 1.5em;
+  height: auto;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 3px;
+  padding: 0 7px max(5px, env(safe-area-inset-bottom));
+  border: 0;
+  background: none;
+  font-size: .78rem;
+  color: inherit;
+  pointer-events: none;
+}
+#tablet-sketchbook-dialog footer span:not(:empty) {
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--sketchbook-tools);
+}
+#tablet-sketchbook-dialog [data-book="status"] { color: inherit; }
+[data-theme="dark"] #tablet-sketchbook-dialog {
+  --sketchbook-paper: #151f28;
+  --sketchbook-tools: #1d2c36f5;
+  --sketchbook-divider: #55717f;
+  color: #ebf4f7;
+}
+@media (min-width: 1350px) {
+  #tablet-sketchbook-dialog .sketchbook-header {
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+    grid-template-areas: "document tools raster close";
+  }
+  #tablet-sketchbook-dialog .sketchbook-tools { justify-content: safe center; }
+}
+@media (max-width: 600px) {
+  #tablet-sketchbook-dialog .sketchbook-document h2,
+  #tablet-sketchbook-dialog .sketchbook-tools button > span { display: none; }
+  #tablet-sketchbook-dialog .sketchbook-document select { max-width: 8em; }
+  #tablet-sketchbook-dialog .sketchbook-close { min-width: 44px; }
+  #tablet-sketchbook-dialog .sketchbook-close span { display: none; }
+  #tablet-sketchbook-dialog .sketchbook-close b { display: inline; font: 500 1.4rem/1 sans-serif; }
+}

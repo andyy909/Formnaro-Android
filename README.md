@@ -1,76 +1,63 @@
-<p align="center">
-  <img src="assets/formano-mini-icon.png" alt="Formano Mini app icon" width="104">
-</p>
+<p align="center"><img src="assets/formano-mini-icon.png" alt="Formnaro app icon" width="84"></p>
 
 <h1 align="center">Formnaro CAD for Android</h1>
 
-<p align="center">Sketch with the S Pen, build parts in 3D and work with Formnaro on Windows.</p>
+<p align="center">Sketch with a pen, model assemblies and create technical drawings on your tablet.</p>
 
 <p align="center">
-  <strong><a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.4.0/Formnaro-CAD-0.4.0.apk">Download Android APK 0.4.0</a></strong>
-  · <a href="https://github.com/andyy909/Formnaro-Android/releases/tag/v0.4.0">Release notes</a>
-  · <a href="README.de.md">Deutsch</a>
+  <a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk"><img src="https://img.shields.io/badge/Download_Android_APK-0.5.0--r13-2F5D8C?style=for-the-badge&amp;logo=android&amp;logoColor=white&amp;labelColor=1D2329" alt="Download Formnaro CAD 0.5.0-r13 for Android"></a>
+  <a href="https://github.com/andyy909/Formnaro-cad"><img src="https://img.shields.io/badge/Formnaro_for-Windows-C8892B?style=for-the-badge&amp;logo=windows&amp;logoColor=white&amp;labelColor=1D2329" alt="Formnaro for Windows"></a>
 </p>
 
-![3D CAD workspace on the Galaxy Tab S7 Plus showing a bracket with a proposed 2 mm fillet](assets/tablet-cad.webp)
+<p align="center">
+  <a href="LICENSE.txt"><img src="https://img.shields.io/badge/licence-MIT-56616C?style=flat-square" alt="MIT licence for Formnaro code"></a>
+  <img src="https://img.shields.io/badge/Android-10%2B-56616C?style=flat-square" alt="Android 10 and later">
+  <img src="https://img.shields.io/badge/modelling-offline-56616C?style=flat-square" alt="Offline modelling">
+</p>
 
-*Fillet preview on a test bracket, captured on a Galaxy Tab S7 Plus.*
+<p align="center">
+  <a href="https://formnaro.de/en/">Website</a> ·
+  <a href="https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13">Release notes</a> ·
+  <a href="BUILD.md">Build from source</a> ·
+  <a href="README.de.md">Deutsch</a>
+</p>
 
-**Stable release 0.4.0 · Android 10+**
+![Colour-coded precision vise on the Formnaro Android workplane](assets/tablet-vise.png)
 
-The CAD editor and sketchbook run offline on the tablet. Live PC features require a [compatible Windows companion build](#verified-compatibility) on the same local network.
+*Precision vise imported from FNPACK and selected on the Galaxy Tab S7+ during testing.*
 
-## What you can do today
+## Download and install
 
-| On the tablet | In Formnaro CAD |
+| Release | Files |
 | --- | --- |
-| **Draw precise 2D profiles** | Make dimensioned sketches with constraints and turn closed profiles into 3D features. |
-| **Edit 3D parts** | Create parametric bodies, add holes, fillets or chamfers, and preview changes before applying them. Undo and redo are available in the CAD workspace. |
-| **Work with CAD files** | Open and save `.ocad` projects, import and export STEP and open supported FNPACK projects. |
-| **Keep a workshop sketchbook** | Draw freehand with the S Pen, erase strokes and keep multiple pages on the tablet. |
-| **Work with a paired PC** | Send project copies, follow the PC’s part selection, switch views, show or isolate parts and take CAD measurements. Save a PC view in the sketchbook and send annotated pages back as project notes. |
+| **0.5.0-r13** · Android 10+ | [APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk) · [SHA-256 checksums](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/SHA256SUMS.txt) · [All release files](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13) |
+
+Use Android System WebView based on Chromium 113 or later and a device with WebGL 2. Open the APK from your downloads and, if Android prompts you, allow installation from the app opening the file. To update the GitHub release 0.4.0, install the APK over the existing app. Export any important projects first. If Android reports a signing conflict or an installed newer version, keep the existing app and its local projects.
+
+## What you can do on the tablet
+
+| Workspace | Tools |
+| --- | --- |
+| **Workplane** | Use touch or a pen to select parts. Select all visible parts, toggle the assembly tree and joints panels, and operate linked joints. |
+| **CAD editor** | Sketch on a solid face, add dimensions and create parametric features. Toggle dashed hidden edges as sketch guides. |
+| **Technical drawings** | Toggle hidden edges and use the current setting in SVG exports. |
+| **Project exchange** | Open and save OCAD, import and export STEP, and import supported FNPACK projects. STEP assemblies retain their hierarchy and part names. Imported STEP and FNPACK part colours are available in the preview and workplane. |
+| **Sketchbook** | Draw and annotate pages with the S Pen, then share them with a paired Windows project. |
 
 | Dimensioned CAD sketch | Freehand sketchbook |
 | :---: | :---: |
-| [![Mounting plate sketch with four drilled holes and editable dimensions](assets/cad-sketch.webp)](assets/cad-sketch.webp) | [![Offline sketchbook with page controls, pen, eraser and undo](assets/sketchbook.webp)](assets/sketchbook.webp) |
+| [![Mounting plate sketch with four holes and editable dimensions](assets/cad-sketch.webp)](assets/cad-sketch.webp) | [![Sketchbook with freehand strokes and pen controls](assets/sketchbook.webp)](assets/sketchbook.webp) |
 
-*Screenshots from device testing. The CAD sketch and the freehand sketchbook are separate tools.*
+## Work with Formnaro on Windows
 
-## Install and try it
+Modelling and sketching run locally. For the companion features, put both devices on the same network. On Windows, create an invitation under **Projects → Connect tablet**. On Android, open **CAD Project → Connect to PC** and scan the QR code or enter the pairing code.
 
-1. Download the [0.4.0 APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.4.0/Formnaro-CAD-0.4.0.apk) and open it on your Android tablet. If Android prompts you, allow app installation for the app you opened the file from.
-2. Open **Skizzenblock** to draw freehand, or **CAD-Projekt** to create or open a 3D project. Both work without a PC.
-3. To update from Pilot 32, install the APK over the existing app. You can also export a separate copy of important projects.
+The [0.4.0 compatibility notes](https://github.com/andyy909/Formnaro-Android/tree/v0.4.0#verified-compatibility) document the earlier end-to-end pairing tests. For 0.5.0-r13, the release checks cover cold starts and project retention on a Galaxy Tab S7+, plus startup, OCAD import and drawing calculations in an emulator using WebView 113. OCAD export has a 50 MiB limit.
 
-The GitHub APK uses the same Android pilot signing certificate as Pilot 32. You can verify the download against the [SHA-256 file](https://github.com/andyy909/Formnaro-Android/releases/download/v0.4.0/Formnaro-CAD-0.4.0.apk.sha256).
+## Source code and feedback
 
-## Connect to Formnaro on Windows
+[Build instructions](BUILD.md) · [App and CAD kernel source archives, dependency notices and licences](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13) · [Report an issue](https://github.com/andyy909/Formnaro-Android/issues/new)
 
-![Tablet part list beside the Windows CAD view showing the same mounting plate selected](assets/pc-companion.webp)
-
-*Live selection in the PC companion demo. The tablet is on the left and Windows is on the right.*
-
-1. Connect the tablet and PC to the same local network.
-2. In the Windows companion build, open **Projekte → Tablet verbinden** and create an invitation.
-3. On the tablet, open **CAD-Projekt → Mit PC verbinden**. Scan the QR code or enter the manual pairing code, then confirm the connection on Windows.
-4. Enable live controls on Windows if you want to control the PC view from the tablet. Transferred sketchbook pages can be opened in a saved Windows project under **Projekte → Tablet-Notizen**.
-
-### Verified compatibility
-
-| Component | Tested configuration |
-| --- | --- |
-| Android | Formnaro CAD 0.4.0, build 50 |
-| Device | Samsung Galaxy Tab S7 Plus (SM-T970), Android 13 |
-| Windows | [Formnaro 0.150.0-r2](https://github.com/andyy909/Formnaro-cad/releases/tag/v0.150.0-r2), Windows x64 |
-
-Ten OCAD/FNPACK files completed a tablet-to-PC round trip. A sketch traced on the tablet was sent to a selected Windows face and edited on the PC.
-
-To share an agent conversation, enable the local AI interface and **Formnaro-Agentenchat teilen** on the PC. Open **KI-Chat** on the tablet and **Chat-Einstellungen → Agenten-Chat öffnen** on Windows. Messages and replies were verified in both directions with a personal DeepSeek Flash account. The chat reconnected after a Wi-Fi interruption.
-
-## Feedback and development
-
-For a bug report, include your app version, device, Android version and steps to reproduce the issue. For pairing problems, include the Windows build too. Leave pairing codes and personal project files out of the report. [Report an issue](https://github.com/andyy909/Formnaro-Android/issues/new)
-
-This repository hosts Android downloads and documentation. Android and Windows share the CAD kernel integration, sketch editor and project-file code in the Formnaro development project. [Formnaro for Windows](https://github.com/andyy909/Formnaro-cad) · [Project website](https://formnaro.de/en/)
+When reporting an issue, include the app and Android versions, device model and steps to reproduce. For pairing, include the Windows version.
 
 <sub>The app icon adapts the Android robot artwork created and shared by Google under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. <a href="https://developer.android.com/distribute/marketing-tools/brand-guidelines#android-robot">Artwork attribution</a>.</sub>
