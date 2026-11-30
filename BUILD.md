@@ -17,12 +17,14 @@ From the repository root:
 npm ci
 Set-Location mini
 npm ci
-npm test
-npm run test:touch
+npm run test:android:coverage
 npm run build:android
 ```
 
 The helper builds a local development APK with `assembleDebug` in `mini/work/android-output/`. `FORMNARO_ANDROID_OUTPUT` can point to another directory. Use a development emulator for the locally signed build.
+
+The [Android test coverage](mini/ANDROID-TESTS.md) lists the automated suites,
+APK upgrade check and device acceptance cases.
 
 ## Release build
 

@@ -58,7 +58,7 @@ function records(pairs) {
 export function readCadProfileDxf(text) {
   if (text.length > MAX_TEXT || text.includes('\0')) throw Error('Eine ASCII-DXF-Datei bis 4 MiB wählen.');
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
-  if (lines.at(-1) === '') lines.pop();
+  while (lines.length && !lines.at(-1).trim()) lines.pop();
   if (lines.length < 8 || lines.length % 2) throw Error('Unvollständige DXF-Datei.');
   const sections = new Map();
   let current = null,
@@ -180,6 +180,8 @@ export function cadDxfEntities(document, unit = document.unit) {
       }
       if (number(values, 210, 0) || number(values, 220, 0) || number(values, 230, 1) !== 1)
         throw Error('DXF-Element liegt auf einer abweichenden 3D-Ebene.');
+      if (number(values, 30, 0) || number(values, 31, 0) || number(values, 38, 0))
+        throw Error('DXF-Element liegt außerhalb der XY-Ebene.');
       if (type === 'INSERT') {
         const block = document.blocks.get(value(values, 2, '').toUpperCase());
         if (!block) throw Error('DXF-Blockdefinition fehlt.');
@@ -209,8 +211,6 @@ export function cadDxfEntities(document, unit = document.unit) {
         );
         continue;
       }
-      if (number(values, 30, 0) || number(values, 31, 0) || number(values, 38, 0))
-        throw Error('DXF-Element liegt außerhalb der XY-Ebene.');
       const entityLineType = value(values, 6, 'BYLAYER').toUpperCase();
       const lineType = entityLineType === 'BYLAYER' ? document.layerTypes.get(layer.toUpperCase()) : entityLineType;
       if (['HIDDEN', 'HIDDEN2', 'HIDDENX2'].includes(lineType)) {

@@ -1,5 +1,6 @@
 import {Matrix4, Quaternion, Vector3} from 'three';
 import {createCadSketchUI} from '../../src/cad-sketch-ui.js';
+import {parseCadProject} from '../../src/cad-project.js';
 import {readTabletSketchFile, tabletDxfUnitControls} from './tablet-sketch-import.js';
 import {connectTabletSketchInput} from './tablet-sketch-input.js';
 import {mountTabletSketchLayout} from './tablet-sketch-layout.js';
