@@ -1,6 +1,6 @@
 # Build Formnaro CAD for Android
 
-The Android app lives in [mini/](mini/). It shares the CAD renderer and file formats under [src/](src/). The tagged source matches application revision `2d6cefac2033afd24e79551541eaac72befc879b`, with the public repository documentation alongside it.
+The Android app lives in [mini/](mini/). It shares the CAD renderer and file formats under [src/](src/). Each release includes the exact application source snapshot and its build instructions.
 
 ## Requirements
 
@@ -30,4 +30,4 @@ APK upgrade check and device acceptance cases.
 
 The Android wrapper uses `mini/dist-android/` as its asset directory. After generating those assets and configuring the SDK through the helper above, enter `mini/android` and run Gradle with `assembleRelease`. The unsigned APK is generated under `app/build/outputs/apk/release/`. Keep release signing keys outside the checkout.
 
-The [GitHub release](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13) provides the signed APK, the exact application source snapshot, open-source CAD kernel inputs, notices and SHA-256 checksums.
+The [GitHub release](https://github.com/andyy909/Formnaro-Android/releases/latest) provides the signed APK, the exact application source snapshot, open-source CAD kernel inputs, notices and SHA-256 checksums.

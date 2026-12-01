@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk"><img src="https://img.shields.io/badge/Android_APK_laden-0.5.0--r13-C8892B?style=for-the-badge&logo=android&logoColor=white&labelColor=1D2329" alt="Formnaro CAD 0.5.0-r13 für Android herunterladen"></a>
+  <a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk"><img src="https://img.shields.io/badge/Android_APK_laden-0.6.0--r2-C8892B?style=for-the-badge&logo=android&logoColor=white&labelColor=1D2329" alt="Formnaro CAD 0.6.0-r2 für Android herunterladen"></a>
   <a href="https://github.com/andyy909/Formnaro-cad/blob/main/README.de.md"><img src="https://img.shields.io/badge/Formnaro_f%C3%BCr-Windows-2F5D8C?style=for-the-badge&logo=windows&logoColor=white&labelColor=1D2329" alt="Formnaro für Windows"></a>
 </p>
 
@@ -21,7 +21,7 @@
   <a href="#download">Download</a> ·
   <a href="#vom-pc-ans-tablet-und-zurück">Tablet und PC</a> ·
   <a href="#was-du-auf-dem-tablet-machen-kannst">Funktionen</a> ·
-  <a href="https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13">Release-Hinweise</a> ·
+  <a href="https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2">Release-Hinweise</a> ·
   <a href="BUILD.md">Build-Anleitung</a> ·
   <a href="README.md">English</a>
 </p>
@@ -40,14 +40,14 @@ Formnaro CAD wird direkt über die **APK** installiert. Du brauchst kein Konto u
 
 | Ausgabe | Schwerpunkte | Download |
 | --- | --- | --- |
-| **0.5.0-r13** · stabil | Baugruppenbaum und gekoppelte Gelenke, STEP-Baugruppen mit Teilnamen, verdeckte Kanten in Zeichnungen | **[APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk)** (≈ 19 MB) · [Release-Hinweise](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13) · [SHA-256](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/SHA256SUMS.txt) |
+| **0.6.0-r2** · stabil | Bearbeitbare SVG-, ASCII-DXF- und OCAD-Skizzen, kalibrierte PDF-Vorlage, 3D-Übernahme | **[APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk)** (≈ 19 MB) · [Release-Hinweise](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2) · [SHA-256](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/SHA256SUMS.txt) |
 
 <details>
 <summary><b>Quellarchive</b></summary>
 
 | Version | App | CAD-Kern | Hinweise |
 | --- | --- | --- | --- |
-| **0.5.0-r13** | [App-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-App-Quellen.zip) | [Kernel-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Kernel-Quellen.zip) | [Drittanbieterhinweise](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Drittanbieterhinweise.zip) · [Lizenzen und Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Lizenzen-und-Quellen.md) |
+| **0.6.0-r2** | [App-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-App-Quellen.zip) | [Kernel-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-Kernel-Quellen.zip) | [Drittanbieterhinweise](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-Drittanbieterhinweise.zip) · [Lizenzen und Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-Lizenzen-und-Quellen.md) |
 
 </details>
 
@@ -97,7 +97,7 @@ https://github.com/user-attachments/assets/3fb093eb-c19e-467c-a625-5c32e08ec2ca
 
 | | |
 | --- | --- |
-| **Aktuelle Version** | Formnaro CAD 0.5.0-r13 |
+| **Aktuelle Version** | Formnaro CAD 0.6.0-r2 |
 | **Voraussetzungen** | Android 10+, Android System WebView ab Chromium 113, WebGL 2 |
 | **Internet** | Zum Modellieren nicht nötig; die Kopplung nutzt dein lokales Netz |
 | **Preis** | Kostenlos; Formnaros eigener Code steht unter MIT |
@@ -108,11 +108,11 @@ Die [Dokumentation zu 0.4.0](https://github.com/andyy909/Formnaro-Android/tree/v
 
 ## Schnellstart
 
-1. Lade die [APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk) auf dein Tablet.
+1. Lade die [APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk) auf dein Tablet.
 2. Öffne sie aus deinen Downloads und erlaube der verwendeten App bei Bedarf die Installation aus dieser Quelle.
 3. Starte Formnaro CAD und platziere eine Form oder öffne ein Projekt.
 
-**Update von der GitHub-Version 0.4.0:** Exportiere wichtige Projekte und installiere die APK dann über die vorhandene App.
+**Update von der GitHub-Version 0.5.0-r13:** Exportiere wichtige Projekte und installiere die APK dann über die vorhandene App.
 
 > [!IMPORTANT]
 > Wenn Android eine abweichende Signatur oder eine neuere installierte Version meldet, behalte die bestehende App mit ihren lokalen Projekten.
@@ -121,7 +121,7 @@ Die [Dokumentation zu 0.4.0](https://github.com/andyy909/Formnaro-Android/tree/v
 
 Fehler gefunden oder eine Idee? Eröffne ein [Issue](https://github.com/andyy909/Formnaro-Android/issues/new) und nenne App-Version, Gerät, Android-Version und die Schritte zum Nachstellen. Bei Problemen mit der Kopplung hilft auch die Windows-Version.
 
-Die [Build-Anleitung](BUILD.md) erklärt den Bau aus dem Quellcode. Formnaros eigener Code steht unter **[MIT](LICENSE.txt)**. Drittanbieterkomponenten behalten ihre eigenen Lizenzen, zu finden bei den [Release-Dateien](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13).
+Die [Build-Anleitung](BUILD.md) erklärt den Bau aus dem Quellcode. Formnaros eigener Code steht unter **[MIT](LICENSE.txt)**. Drittanbieterkomponenten behalten ihre eigenen Lizenzen, zu finden bei den [Release-Dateien](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2).
 
 <sub>Das App-Symbol basiert auf dem von Google veröffentlichten Android-Roboter unter <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. <a href="https://developer.android.com/distribute/marketing-tools/brand-guidelines#android-robot">Namensnennung</a>.</sub>
 

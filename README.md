@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk"><img src="https://img.shields.io/badge/Download_Android_APK-0.5.0--r13-C8892B?style=for-the-badge&logo=android&logoColor=white&labelColor=1D2329" alt="Download Formnaro CAD 0.5.0-r13 for Android"></a>
+  <a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk"><img src="https://img.shields.io/badge/Download_Android_APK-0.6.0--r2-C8892B?style=for-the-badge&logo=android&logoColor=white&labelColor=1D2329" alt="Download Formnaro CAD 0.6.0-r2 for Android"></a>
   <a href="https://github.com/andyy909/Formnaro-cad"><img src="https://img.shields.io/badge/Formnaro_for-Windows-2F5D8C?style=for-the-badge&logo=windows&logoColor=white&labelColor=1D2329" alt="Formnaro for Windows"></a>
 </p>
 
@@ -21,7 +21,7 @@
   <a href="#download">Download</a> ·
   <a href="#from-pc-to-tablet-and-back">Tablet and PC</a> ·
   <a href="#what-you-can-do-on-the-tablet">Features</a> ·
-  <a href="https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13">Release notes</a> ·
+  <a href="https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2">Release notes</a> ·
   <a href="BUILD.md">Build from source</a> ·
   <a href="README.de.md">Deutsch</a>
 </p>
@@ -40,14 +40,14 @@ Formnaro CAD is installed directly from the **APK**. No account is needed, and y
 
 | Build | Highlights | Download |
 | --- | --- | --- |
-| **0.5.0-r13** · stable | Assembly tree and coupled joints, STEP assemblies with part names, hidden edges in drawings | **[APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk)** (≈ 19 MB) · [Release notes](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13) · [SHA-256](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/SHA256SUMS.txt) |
+| **0.6.0-r2** · stable | Editable SVG, ASCII DXF and OCAD sketches, calibrated PDF template, 3D transfer | **[APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk)** (≈ 19 MB) · [Release notes](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2) · [SHA-256](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/SHA256SUMS.txt) |
 
 <details>
 <summary><b>Source archives</b></summary>
 
 | Version | App | CAD kernel | Notices |
 | --- | --- | --- | --- |
-| **0.5.0-r13** | [App sources](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-App-Quellen.zip) | [Kernel sources](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Kernel-Quellen.zip) | [Third-party notices](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Drittanbieterhinweise.zip) · [Licences and sources](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Lizenzen-und-Quellen.md) |
+| **0.6.0-r2** | [App sources](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-App-Quellen.zip) | [Kernel sources](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-Kernel-Quellen.zip) | [Third-party notices](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-Drittanbieterhinweise.zip) · [Licences and sources](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-Lizenzen-und-Quellen.md) |
 
 </details>
 
@@ -97,7 +97,7 @@ https://github.com/user-attachments/assets/9e74efeb-8ca4-4f93-b8fa-9ebb66206cb2
 
 | | |
 | --- | --- |
-| **Current version** | Formnaro CAD 0.5.0-r13 |
+| **Current version** | Formnaro CAD 0.6.0-r2 |
 | **Requirements** | Android 10+, Android System WebView based on Chromium 113 or later, WebGL 2 |
 | **Internet** | Not needed for modelling; pairing uses your local network |
 | **Price** | Free; Formnaro's own code is MIT-licensed |
@@ -108,11 +108,11 @@ The [0.4.0 compatibility notes](https://github.com/andyy909/Formnaro-Android/tre
 
 ## Quick start
 
-1. Download the [APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.5.0-r13/Formnaro-CAD-0.5.0-r13-Stabil.apk) on your tablet.
+1. Download the [APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk) on your tablet.
 2. Open it from your downloads. If Android prompts you, allow installation from the app opening the file.
 3. Start Formnaro CAD and place a shape, or open a project.
 
-**Updating from GitHub release 0.4.0:** export important projects first, then install the APK over the existing app.
+**Updating from GitHub release 0.5.0-r13:** export important projects first, then install the APK over the existing app.
 
 > [!IMPORTANT]
 > If Android reports a signing conflict or an installed newer version, keep the existing app and its local projects.
@@ -121,7 +121,7 @@ The [0.4.0 compatibility notes](https://github.com/andyy909/Formnaro-Android/tre
 
 Found a bug or have an idea? Open an [issue](https://github.com/andyy909/Formnaro-Android/issues/new) and include the app and Android versions, device model and steps to reproduce. For pairing, add the Windows version.
 
-The [build instructions](BUILD.md) explain how to build the app from source. Formnaro's own code is licensed under **[MIT](LICENSE.txt)**. Third-party components keep their own licences, which are listed with the [release files](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.5.0-r13).
+The [build instructions](BUILD.md) explain how to build the app from source. Formnaro's own code is licensed under **[MIT](LICENSE.txt)**. Third-party components keep their own licences, which are listed with the [release files](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2).
 
 <sub>The app icon adapts the Android robot artwork created and shared by Google under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. <a href="https://developer.android.com/distribute/marketing-tools/brand-guidelines#android-robot">Artwork attribution</a>.</sub>
 
