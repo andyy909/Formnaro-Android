@@ -50,6 +50,7 @@ async function readSketchPhoto(action) {
 }
 export const bridge=android?{
   android:true,
+  showAppInfo:()=>call('appInfo'),
   setAppearance:dark=>call('appearance',{dark}),
   restore:()=>call('restore'),
   finishStartup:()=>call('startupReady'),

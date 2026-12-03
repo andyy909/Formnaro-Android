@@ -239,6 +239,16 @@ if (!android) {
 } else {
   document.title = 'Formnaro CAD';
   installTabletNumberPad();
+  const appInfo = $('app-info');
+  appInfo.hidden = false;
+  appInfo.onclick = async () => {
+    try {
+      const result = await bridge.showAppInfo();
+      if (!result.ok) throw Error(result.error);
+    } catch (error) {
+      toast('App-Info konnte nicht geöffnet werden: ' + error.message, true);
+    }
+  };
 }
 themeToggle.onclick = async () => {
   const dark = themeToggle.getAttribute('aria-pressed') !== 'true';

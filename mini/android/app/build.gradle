@@ -7,7 +7,7 @@ android {
         applicationId 'de.formnaro.cad.tabletpilot'
         minSdk 29
         targetSdk 36
-        versionCode 67
+        versionCode 68
         versionName '0.6.0'
     }
     buildTypes { release { minifyEnabled false } }

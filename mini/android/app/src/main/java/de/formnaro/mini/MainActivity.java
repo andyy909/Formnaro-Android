@@ -117,6 +117,18 @@ public class MainActivity extends Activity {
                     respond(reply, id, ok());
                     return;
                 }
+                if (action.equals("appInfo")) {
+                    JSONObject result = ok();
+                    runOnUiThread(() -> {
+                        try {
+                            showAppInfo();
+                            respond(reply, id, result);
+                        } catch (RuntimeException e) {
+                            fail(reply, id, e);
+                        }
+                    });
+                    return;
+                }
                 if(action.equals("sketchPenSurface")){
                     runOnUiThread(()->{try{sketchTouch.configure(args);respond(reply,id,ok().put("penNearby",sketchTouch.isPenNearby()));}catch(Exception e){fail(reply,id,e);}});
                     return;
@@ -156,6 +168,55 @@ public class MainActivity extends Activity {
         });
         web.loadUrl(ORIGIN+"/assets/index.html");
         if (state == null) queueSharedSketchPhoto(getIntent());
+    }
+
+    private void showAppInfo() {
+        String[] links = {
+            "Formnaro für Windows",
+            "Android-Quellcode auf GitHub",
+            "Updates in Google Play",
+            "Freiwillig per PayPal spenden",
+            "Datenschutz"
+        };
+        new AlertDialog.Builder(this)
+            .setTitle("Formnaro CAD " + BuildConfig.VERSION_NAME)
+            .setItems(links, (dialog, index) -> {
+                switch (index) {
+                    case 0 -> openInfoLink("https://github.com/andyy909/Formnaro-cad/releases/latest");
+                    case 1 -> openInfoLink("https://github.com/andyy909/Formnaro-Android");
+                    case 2 -> openPlayStore();
+                    case 3 -> openInfoLink("https://www.paypal.com/donate/?hosted_button_id=TPZ9RQ242TJES");
+                    case 4 -> new AlertDialog.Builder(this)
+                        .setTitle(R.string.app_privacy_title)
+                        .setMessage(R.string.app_privacy_body)
+                        .setPositiveButton("Schließen", null)
+                        .show();
+                }
+            })
+            .setNegativeButton("Schließen", null)
+            .show();
+    }
+
+    private void openPlayStore() {
+        String details = "details?id=" + getPackageName();
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://" + details))
+                .setPackage("com.android.vending"));
+        } catch (ActivityNotFoundException noPlayStore) {
+            openInfoLink("https://play.google.com/store/apps/" + details);
+        }
+    }
+
+    private void openInfoLink(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                .addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (ActivityNotFoundException noBrowser) {
+            new AlertDialog.Builder(this)
+                .setMessage("Kein Browser zum Öffnen des Links verfügbar.")
+                .setPositiveButton("Schließen", null)
+                .show();
+        }
     }
     private void installStartupPanel(android.widget.FrameLayout root, boolean dark) {
         startupPanel = new LinearLayout(this);
