@@ -229,7 +229,13 @@ const themeToggle = $('theme-toggle');
 const appearanceKey = 'formnaro-mini-appearance';
 function applyAppearance(dark) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  themeToggle.setAttribute('aria-pressed', String(dark));
+  if (android) {
+    themeToggle.removeAttribute('aria-pressed');
+    themeToggle.textContent = dark ? 'Hell' : 'Dunkel';
+    themeToggle.setAttribute('aria-label', dark ? 'Zu Hell wechseln' : 'Zu Dunkel wechseln');
+  } else {
+    themeToggle.setAttribute('aria-pressed', String(dark));
+  }
   viewport.setTheme(dark);
 }
 if (!android) {
@@ -251,7 +257,7 @@ if (!android) {
   };
 }
 themeToggle.onclick = async () => {
-  const dark = themeToggle.getAttribute('aria-pressed') !== 'true';
+  const dark = document.documentElement.dataset.theme !== 'dark';
   if (android) {
     themeToggle.disabled = true;
     try {

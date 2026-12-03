@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
                 return super.dispatchTouchEvent(event);
             }
         };android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.setBackgroundColor(android.graphics.Color.WHITE);root.addView(web,new android.widget.FrameLayout.LayoutParams(-1,-1));setContentView(root);
-        boolean darkAppearance = getPreferences(MODE_PRIVATE).getBoolean("darkAppearance", false);
+        boolean darkAppearance = prefersDarkAppearance();
         applyAppearance(darkAppearance);
         installStartupPanel(root, darkAppearance);
         root.setOnApplyWindowInsetsListener((view,insets)->{view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();});
@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
             "Freiwillig per PayPal spenden",
             "Datenschutz"
         };
-        new AlertDialog.Builder(this)
+        appInfoDialog()
             .setTitle("Formnaro CAD " + BuildConfig.VERSION_NAME)
             .setItems(links, (dialog, index) -> {
                 switch (index) {
@@ -186,7 +186,7 @@ public class MainActivity extends Activity {
                     case 1 -> openInfoLink("https://github.com/andyy909/Formnaro-Android");
                     case 2 -> openPlayStore();
                     case 3 -> openInfoLink("https://www.paypal.com/donate/?hosted_button_id=TPZ9RQ242TJES");
-                    case 4 -> new AlertDialog.Builder(this)
+                    case 4 -> appInfoDialog()
                         .setTitle(R.string.app_privacy_title)
                         .setMessage(R.string.app_privacy_body)
                         .setPositiveButton("Schließen", null)
@@ -212,11 +212,21 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
                 .addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (ActivityNotFoundException noBrowser) {
-            new AlertDialog.Builder(this)
+            appInfoDialog()
                 .setMessage("Kein Browser zum Öffnen des Links verfügbar.")
                 .setPositiveButton("Schließen", null)
                 .show();
         }
+    }
+
+    private AlertDialog.Builder appInfoDialog() {
+        return new AlertDialog.Builder(this, prefersDarkAppearance()
+            ? android.R.style.Theme_Material_Dialog_Alert
+            : android.R.style.Theme_Material_Light_Dialog_Alert);
+    }
+
+    private boolean prefersDarkAppearance() {
+        return getPreferences(MODE_PRIVATE).getBoolean("darkAppearance", true);
     }
     private void installStartupPanel(android.widget.FrameLayout root, boolean dark) {
         startupPanel = new LinearLayout(this);
@@ -340,7 +350,7 @@ public class MainActivity extends Activity {
             case "close":{String error=a.optString("error","");runOnUiThread(()->{if(!error.isEmpty()&&!error.equals("null"))new AlertDialog.Builder(this).setMessage("Sicherung fehlgeschlagen: "+error+". Bitte das Projekt speichern.").setPositiveButton("Zurück",null).show();else finish();});return ok();}
             case "restore":{
                 JSONObject result=ok().put("verification",false);File saved=local("autosave.fmini");
-                result.put("darkAppearance",getPreferences(MODE_PRIVATE).getBoolean("darkAppearance",false));
+                result.put("darkAppearance",prefersDarkAppearance());
                 result.put("sPenSetupAvailable", penSetup.isAvailable());
                 if(saved.exists()||local("autosave.fmini.bak").exists())try{result.put("text",text(saved,PROJECT));}catch(Exception e){result.put("error",e.getMessage());}
                 try{result.put("settings",new JSONObject(text(local("einstellungen.json"),8192)));}catch(Exception ignored){}return result;
