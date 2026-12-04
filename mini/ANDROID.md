@@ -66,6 +66,11 @@ Rechenschritts bei Stromausfall oder erzwungenem Prozessende.
 
 ## Gemeinsamer Agentenchat
 
+Der Agentenchat ist in Debug-APKs verfügbar. Für einen Release-Build mit
+Agentenchat (z. B. für GitHub) beim Gradle-Aufruf für die APK ausdrücklich
+`-PformnaroAgentChat=true` setzen. Das Play-Bundle ohne diesen Parameter
+enthält die direkte KI-Auskunft im PC-Verbindungsdialog.
+
 In Formnaro für Windows unter **Projekte → Tablet verbinden** die Freigabe
 **Formnaro-Agentenchat teilen** auswählen und das Tablet koppeln. Im Tablet-Chat
 öffnet **PC-Verbindung** die Kopplungsansicht. Auf dem PC müssen ein KI-Zugang

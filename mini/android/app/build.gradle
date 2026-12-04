@@ -1,4 +1,6 @@
 plugins { id 'com.android.application' }
+
+def releaseAgentChat = providers.gradleProperty('formnaroAgentChat').map { it == 'true' }.getOrElse(false)
 android {
     namespace 'de.formnaro.mini'
     compileSdk 36
@@ -7,10 +9,18 @@ android {
         applicationId 'de.formnaro.cad.tabletpilot'
         minSdk 29
         targetSdk 36
-        versionCode 68
+        versionCode 69
         versionName '0.6.0'
     }
-    buildTypes { release { minifyEnabled false } }
+    buildTypes {
+        debug {
+            buildConfigField 'boolean', 'PC_AGENT_CHAT_ENABLED', 'true'
+        }
+        release {
+            minifyEnabled false
+            buildConfigField 'boolean', 'PC_AGENT_CHAT_ENABLED', releaseAgentChat.toString()
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     sourceSets { main { assets.srcDirs = ['../../dist-android'] } }
 }

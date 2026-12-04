@@ -352,6 +352,7 @@ public class MainActivity extends Activity {
                 JSONObject result=ok().put("verification",false);File saved=local("autosave.fmini");
                 result.put("darkAppearance",prefersDarkAppearance());
                 result.put("sPenSetupAvailable", penSetup.isAvailable());
+                result.put("pcAgentChatEnabled", BuildConfig.PC_AGENT_CHAT_ENABLED);
                 if(saved.exists()||local("autosave.fmini.bak").exists())try{result.put("text",text(saved,PROJECT));}catch(Exception e){result.put("error",e.getMessage());}
                 try{result.put("settings",new JSONObject(text(local("einstellungen.json"),8192)));}catch(Exception ignored){}return result;
             }

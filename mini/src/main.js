@@ -26,7 +26,9 @@ import {createOwnShapes} from './own-shapes.js';
 import {libraryCopies,libraryPlacement,placeLibraryNodes} from './library-placement.js';
 const $=id=>document.getElementById(id);
 let ai=null,aiLoading=null,aiVisual=false;
-let tabletAgent;
+let tabletAgent, tabletAgentEnabled = false;
+const aiButton = $('ai-open');
+aiButton.hidden = android;
 async function openTabletAgent(button, dialog) {
   if (!tabletAgent) {
     const {createTabletAgentChat} = await import('./tablet-agent-chat.js');
@@ -52,7 +54,7 @@ $('repair').onclick=()=>actions.repair();
 function showAgent(button, dialog) {
   return openTabletAgent(button, dialog).catch(error => toast('KI konnte nicht geöffnet werden: '+error.message,true));
 }
-$('ai-open').onclick=async event=>{if(android)return showAgent(event.currentTarget);try{const value=await loadAI();await value.open();}catch(e){toast('KI konnte nicht geöffnet werden: '+e.message,true);}};
+aiButton.onclick=async event=>{if(android){if(tabletAgentEnabled)return showAgent(event.currentTarget);return;}try{const value=await loadAI();await value.open();}catch(e){toast('KI konnte nicht geöffnet werden: '+e.message,true);}};
 window.offlinecadDesktop?.onAIRequest(async(method,args)=>(await loadAI()).rpc(method,args));
 
 let touchMode='edit',multiSelect=false,alignmentActive=false;
@@ -100,7 +102,7 @@ async function getCadProjectDialog() {
       if (button) button.textContent = live ? 'An PC senden' : 'PC koppeln';
     },
     addTo3D: addCadToWorkplane,
-    openAgent: android ? showAgent : undefined,
+    openAgent: tabletAgentEnabled ? showAgent : undefined,
   });
   return cadProjectDialog;
 }
@@ -942,7 +944,11 @@ async function boot(){
   setBusy(true,'Mini wird bereit …');
   try{
     const restored=await bridge.restore();
-    if(android)applyAppearance(restored.darkAppearance === true);
+    if (android) {
+      applyAppearance(restored.darkAppearance === true);
+      tabletAgentEnabled = restored.pcAgentChatEnabled === true;
+      aiButton.hidden = !tabletAgentEnabled;
+    }
     if(restored.settings?.quality)$('quality').value=restored.settings.quality;if(restored.settings?.snap!==undefined)$('snap').value=String(restored.settings.snap);if(restored.settings?.surfaceAlign!==undefined)$('surface-align').checked=restored.settings.surfaceAlign;viewport.snap(Number($('snap').value));
     if(restored.text){const next=decodeProject(restored.text);geometry=await prepare(next);project=next;viewport.sync(project.nodes,new Map([...geometry].map(([id,v])=>[id,v.data])));$('save-state').textContent='Letzten Mini-Stand wiederhergestellt';viewport.fit();}
     if(restored.error)toast(restored.error,true);

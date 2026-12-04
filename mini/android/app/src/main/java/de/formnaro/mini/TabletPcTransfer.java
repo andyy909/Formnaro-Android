@@ -165,6 +165,8 @@ final class TabletPcTransfer {
                 return request(session, "/assistant", session.token, null, false, null);
             }
             case "pcTransferAgent": {
+                if (!BuildConfig.PC_AGENT_CHAT_ENABLED)
+                    throw new IOException("Der gemeinsame Agentenchat ist in diesem Build deaktiviert.");
                 Session session = requireSession();
                 if (!session.agent) throw new IOException("Gemeinsamen Agenten am PC freigeben und Tablet neu koppeln.");
                 JSONObject command = args.has("command") ? args.getJSONObject("command") : null;
@@ -260,7 +262,7 @@ final class TabletPcTransfer {
         candidate.token = token;
         candidate.target = result.getJSONObject("target");
         candidate.assistant = result.optBoolean("assistant");
-        candidate.agent = result.optBoolean("agent");
+        candidate.agent = BuildConfig.PC_AGENT_CHAT_ENABLED && result.optBoolean("agent");
         candidate.live = result.optBoolean("live");
         candidate.connectionStatus = result.optBoolean("connectionStatus");
         candidate.faceSketch = candidate.live && result.optBoolean("faceSketch");
