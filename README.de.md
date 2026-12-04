@@ -40,7 +40,10 @@ Formnaro CAD wird direkt über die **APK** installiert. Du brauchst kein Konto u
 
 | Ausgabe | Schwerpunkte | Download |
 | --- | --- | --- |
-| **0.6.0-r2** · stabil | Bearbeitbare SVG-, ASCII-DXF- und OCAD-Skizzen, kalibrierte PDF-Vorlage, 3D-Übernahme | **[APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk)** (≈ 19 MB) · [Release-Hinweise](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2) · [SHA-256](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/SHA256SUMS.txt) |
+| **0.6.0-r2** · bisheriger Signaturschlüssel | Bearbeitbare SVG-, ASCII-DXF- und OCAD-Skizzen, kalibrierte PDF-Vorlage, 3D-Übernahme | **[APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk)** (≈ 19 MB) · [Release-Hinweise](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2) · [SHA-256](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/SHA256SUMS.txt) |
+| **0.6.0-r4** · neuer Signaturschlüssel | Agentenchat mit Formnaro für Windows; Dunkelmodus bei Neuinstallation | [Versionshinweise und Download](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r4) |
+
+**Android-Update:** 0.6.0-r2 bleibt der direkte Updatepfad für Installationen mit dem bisherigen Signaturschlüssel. 0.6.0-r4 ist die neuere Ausgabe mit einem anderen Schlüssel. Für den Umstieg von r2 sehen die [Versionshinweise](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r4) ab Android 13 eine separate Brücken-APK vor; die reguläre r4-APK ist nicht diese Brücke.
 
 <details>
 <summary><b>Quellarchive</b></summary>
@@ -97,7 +100,7 @@ https://github.com/user-attachments/assets/3fb093eb-c19e-467c-a625-5c32e08ec2ca
 
 | | |
 | --- | --- |
-| **Aktuelle Version** | Formnaro CAD 0.6.0-r2 |
+| **Öffentliche Versionen** | 0.6.0-r2 (bisheriger Signaturschlüssel) · 0.6.0-r4 (neuer Signaturschlüssel) |
 | **Voraussetzungen** | Android 10+, Android System WebView ab Chromium 113, WebGL 2 |
 | **Internet** | Zum Modellieren nicht nötig; die Kopplung nutzt dein lokales Netz |
 | **Preis** | Kostenlos; Formnaros eigener Code steht unter MIT |
@@ -108,11 +111,11 @@ Die [Dokumentation zu 0.4.0](https://github.com/andyy909/Formnaro-Android/tree/v
 
 ## Schnellstart
 
-1. Lade die [APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk) auf dein Tablet.
+1. Lade die [0.6.0-r2 APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk) auf dein Tablet.
 2. Öffne sie aus deinen Downloads und erlaube der verwendeten App bei Bedarf die Installation aus dieser Quelle.
 3. Starte Formnaro CAD und platziere eine Form oder öffne ein Projekt.
 
-**Update von der GitHub-Version 0.5.0-r13:** Exportiere wichtige Projekte und installiere die APK dann über die vorhandene App.
+**Direktupdate auf 0.6.0-r2:** Bei Pilot 32, 0.4.0 oder 0.5.0-r13 zuerst wichtige Projekte exportieren und r2 über die vorhandene App installieren.
 
 > [!IMPORTANT]
 > Wenn Android eine abweichende Signatur oder eine neuere installierte Version meldet, behalte die bestehende App mit ihren lokalen Projekten.
