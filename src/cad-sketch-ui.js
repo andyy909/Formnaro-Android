@@ -2,7 +2,7 @@ import { installSketchConstraintsUI } from './sketch-constraints-ui.js';
 import { SKETCH_TEMPLATES, createSketchTemplate } from './sketch-templates.js';
 import { createSketchAttachmentPicker } from './sketch-attachment-picker.js';
 import { installSketchProfileUI } from './sketch-profile-ui.js';
-import { moveProfilePoints, profileFromLegacy, profileGaps } from './sketch-profile.js';
+import { moveProfilePoints, profileFromLegacy, profileGaps, profileHandles } from './sketch-profile.js';
 import { mountSketchPractice } from './cad-sketch-practice-ui.js';
 import { createSketchViewCache } from './sketch-view-cache.js';
 import { drawingSize, drawnMeasurement, resizeDrawnShape } from './sketch-draw-dimensions.js';
@@ -14,6 +14,7 @@ import {
   sketchScaleHandles, sketchScaleMeasurement, sketchScaleTarget,
 } from './sketch-scale-target.js';
 import { alignSketchPoints, outerSketchContourAnchor, sketchContourHandles } from './sketch-align.js';
+import { legacyRectangleProfile, sketchContourAt, sketchContourDragHandles } from './sketch-contour-drag.js';
 import { commonFrame } from './common-tool-operations.js';
 import { meshSourceAtPath } from './cad-mesh-source-tree.js';
 import { resolveSketch, defaultSketch } from './mesh-engine/mesh-sketch.js';
@@ -799,7 +800,11 @@ export function createCadSketchUI({
       }
     }
     function movedDraft(gesture, delta) {
-      if (gesture.dragSource && delta.every((distance) => distance === 0)) return structuredClone(gesture.before);
+      if (delta.every((distance) => distance === 0)) return structuredClone(gesture.before);
+      if (gesture.rectangle) {
+        gesture.dragSource = legacyRectangleProfile(gesture.before);
+        gesture.drag = profileHandles(gesture.dragSource, cadSketchExpression).map((_, index) => index);
+      }
       const source = gesture.dragSource ?? gesture.before;
       return source.version >= 2
         ? moveProfilePoints(source, gesture.drag, delta, cadSketchExpression)
@@ -870,6 +875,18 @@ export function createCadSketchUI({
         }
       }
       return nearest;
+    }
+    function insidePolygon(points, [x, y]) {
+      if (!Array.isArray(points) || points.length < 3) return false;
+      let inside = false;
+      for (let index = 0, previous = points.length - 1; index < points.length; previous = index++) {
+        const a = points[index],
+          b = points[previous];
+        if ((a[1] > y) !== (b[1] > y) &&
+          x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0])
+          inside = !inside;
+      }
+      return inside;
     }
     function contourIndices(source) {
       if (s.sketch.version >= 2)
@@ -949,24 +966,43 @@ export function createCadSketchUI({
         before: structuredClone(s.sketch), measurementBefore: drawingMeasurement, scaleBefore: scaleSelection, moved: false,
       };
       if (!pan && gestureTool === 'scale') startScaleGesture(start);
+      const data = draftView.read(s.sketch);
+      const pointHit = pan ? undefined : nearestPoint(p);
+      const legacyRectangle = !pan && s.sketch.kind === 'rectangle' &&
+        (gestureTool === 'move' ||
+          (gestureTool === 'select' && !pointDrag && !e.shiftKey && !e.ctrlKey)) &&
+        (pointHit !== undefined || insidePolygon(data.resolved?.points, p));
       const legacyCircle = !pan && s.sketch.kind === 'circle' &&
         ((pointDrag && Math.hypot(...p) <= tolerance()) || (gestureTool === 'move' &&
           (Math.hypot(...p) <= tolerance() || e.target?.closest?.('.contour:not(.contour-open)'))));
-      if (legacyCircle) {
+      if (legacyRectangle) {
+        start.rectangle = true;
+        start.drag = [0, 1, 2, 3];
+        start.measureOrigin = [0, 0];
+        if (gestureTool === 'select') start.contour = true;
+        selected.clear();
+        if (gestureTool === 'select') constraintsUI?.clearElementSelection();
+      } else if (legacyCircle) {
         if (pointDrag) start.p = [0, 0];
         start.measureOrigin = [0, 0];
         start.drag = [0];
         start.dragSource = profileFromLegacy(start.before, legacyCircle);
         selected.clear();
       } else if (!pan && gestureTool === 'move') {
-        const hit = nearestPoint(p);
-        const anchor = hit ?? (e.target?.closest?.('.contour:not(.contour-open)')
-          ? outerSketchContourAnchor(s.sketch, draftView.read(s.sketch).handles)
-          : undefined);
-        if (anchor !== undefined) {
-          start.drag = contourIndices(anchor);
-          start.measure = measureHandle(anchor);
-          if (hit !== undefined) start.p = [...s.drawPoints[hit]];
+        const contour = pointHit === undefined ? sketchContourAt(s.sketch, data, p) : null;
+        const indices = contour ? sketchContourDragHandles(s.sketch, data, contour) : [];
+        if (indices.length) {
+          start.drag = indices;
+          start.measure = measureHandle(indices[0]);
+        } else {
+          const anchor = pointHit ?? (e.target?.closest?.('.contour:not(.contour-open)')
+            ? outerSketchContourAnchor(s.sketch, data.handles)
+            : undefined);
+          if (anchor !== undefined) {
+            start.drag = contourIndices(anchor);
+            start.measure = measureHandle(anchor);
+            if (pointHit !== undefined) start.p = [...s.drawPoints[pointHit]];
+          }
         }
       } else if (!pan && gestureTool === 'select') {
         const hits = (s.drawPoints ?? [])
@@ -984,7 +1020,18 @@ export function createCadSketchUI({
           start.p = [...s.drawPoints[hit]];
           start.drag = [...selected];
           start.measure = measureHandle(hit);
-        } else if (!e.shiftKey && !e.ctrlKey) selected.clear();
+        } else if (!e.shiftKey && !e.ctrlKey) {
+          selected.clear();
+          if (!pointDrag && hit === undefined) {
+            const contour = sketchContourAt(s.sketch, data, p);
+            const indices = contour ? sketchContourDragHandles(s.sketch, data, contour) : [];
+            if (indices.length) {
+              start.drag = indices;
+              start.contour = true;
+              start.measure = measureHandle(indices[0]);
+            }
+          }
+        }
         draw();
       }
       if (start.drag?.length) start.measureOrigin ??= start.measure?.point ?? start.p;
@@ -1024,6 +1071,8 @@ export function createCadSketchUI({
         return;
       }
       if (start.drag?.length) {
+        if (start.contour && !start.moved &&
+          Math.hypot(e.clientX - start.screen[0], e.clientY - start.screen[1]) < 3) return;
         const p = snap(point(e), start.drag, e.pointerType),
           delta = sketchMoveDelta(start.p, p);
         if (delta.every((value, axis) => value === (start.delta?.[axis] ?? 0))) return;

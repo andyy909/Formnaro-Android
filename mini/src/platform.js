@@ -50,6 +50,7 @@ async function readSketchPhoto(action) {
 }
 export const bridge=android?{
   android:true,
+  showAppInfo:()=>call('appInfo'),
   setAppearance:dark=>call('appearance',{dark}),
   restore:()=>call('restore'),
   finishStartup:()=>call('startupReady'),
@@ -112,5 +113,17 @@ export const bridge=android?{
   libraryLoad:id=>call('libraryLoad',{id}),
   libraryThumbnail:id=>call('libraryThumbnail',{id}),
   libraryUpdate:value=>call('libraryUpdate',value),
+  recentList:()=>call('recentList'),
+  recentOpen:id=>call('recentOpen',{id}),
+  recentImage:(id,image)=>call('recentImage',{id,image}),
+  recentRemove:id=>call('recentRemove',{id}),
+  aiStatus:()=>call('aiStatus'),
+  aiKeyPrompt:provider=>call('aiKeyPrompt',{provider}),
+  aiKeyClear:provider=>call('aiKeyClear',{provider}),
+  aiRequest:request=>call('aiRequest',request),
+  aiCancel:requestId=>call('aiCancel',{requestId}),
+  aiChatGptLogin:()=>call('aiChatGptLogin'),
+  aiChatGptCancel:()=>call('aiChatGptCancel'),
+  aiChatGptLogout:()=>call('aiChatGptLogout'),
   onClose:()=>{},closeReady:error=>call('close',{error}),
 }:window.miniBridge;

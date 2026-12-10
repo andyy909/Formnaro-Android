@@ -1,0 +1,260 @@
+/* Layout der Tablet-Oberfläche: Zonen, Raster, Bearbeiten-Leiste und Einstellungen. */
+.tablet-layout-hidden{display:none!important}
+
+.tablet-layout-floating{
+  position:fixed!important;
+  margin:0!important;
+  z-index:60;
+}
+
+html.tablet-layout-swapped.android main{
+  grid-template-columns:var(--tablet-properties-width) minmax(240px,1fr) var(--tablet-shapes-width);
+}
+html.tablet-layout-swapped.android aside.left{grid-column:3;grid-row:1}
+html.tablet-layout-swapped.android aside.right{grid-column:1;grid-row:1}
+html.tablet-layout-swapped.android #viewport{grid-column:2;grid-row:1}
+
+html.tablet-layout-swapped.android main > button.tablet-panel-toggle[data-side="left"]{
+  left:auto;
+  right:var(--tablet-shapes-width);
+}
+html.tablet-layout-swapped.android main > button.tablet-panel-toggle[data-side="right"]{
+  right:auto;
+  left:var(--tablet-properties-width);
+}
+html.tablet-layout-swapped.android main > button.tablet-panel-toggle[data-side="left"]::before{
+  transform:rotate(-135deg);
+}
+html.tablet-layout-swapped.android main > button.tablet-panel-toggle[data-side="left"][aria-expanded="true"]::before{
+  transform:rotate(45deg);
+}
+html.tablet-layout-swapped.android main > button.tablet-panel-toggle[data-side="right"]::before{
+  transform:rotate(45deg);
+}
+html.tablet-layout-swapped.android main > button.tablet-panel-toggle[data-side="right"][aria-expanded="true"]::before{
+  transform:rotate(-135deg);
+}
+
+@media(max-width:760px){
+  html.tablet-layout-swapped.android main{grid-template-columns:minmax(200px,1fr)}
+  html.tablet-layout-swapped.android #viewport{grid-column:1}
+  html.tablet-layout-swapped.android aside.left{left:auto;right:0}
+  html.tablet-layout-swapped.android aside.right{right:auto;left:0}
+}
+
+/* Griffgröße verändert den sichtbaren Griff, nicht das 44-px-Tippziel. */
+.android main > button.tablet-panel-toggle[data-side]::before{
+  width:var(--tablet-grip-size,18px);
+  height:var(--tablet-grip-size,18px);
+  min-width:12px;
+  min-height:12px;
+}
+
+.tablet-layout-editing header nav,
+.tablet-layout-editing .command-bar,
+.tablet-layout-editing .tablet-controls,
+.tablet-layout-editing .viewport-top{
+  outline:2px dashed #2f8399;
+  outline-offset:-3px;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.tablet-layout-editing .command-bar button,
+.tablet-layout-editing .tablet-controls button,
+.tablet-layout-editing header nav button,
+.tablet-layout-editing .viewport-top button{
+  cursor:grab;
+  touch-action:none;
+}
+.tablet-layout-editing [data-layout-dragging="true"]{
+  cursor:grabbing;
+  opacity:.45;
+}
+[data-theme="dark"] .tablet-layout-editing header nav,
+[data-theme="dark"] .tablet-layout-editing .command-bar,
+[data-theme="dark"] .tablet-layout-editing .tablet-controls,
+[data-theme="dark"] .tablet-layout-editing .viewport-top{
+  outline-color:#6fc2d4;
+}
+
+.tablet-layout-overlay{
+  position:fixed;
+  inset:0;
+  z-index:70;
+  pointer-events:none;
+}
+.tablet-layout-marker{
+  position:fixed;
+  background:#dd9a25;
+  border-radius:3px;
+  box-shadow:0 0 0 2px #ffffffb0;
+  z-index:72;
+}
+.tablet-layout-marker.grid{
+  background:#dd9a2533;
+  border:2px dashed #c47f13;
+  border-radius:8px;
+  box-shadow:none;
+}
+.tablet-layout-ghost{
+  position:fixed;
+  max-width:150px;
+  padding:8px 10px;
+  border:1px solid #b67f1e;
+  border-radius:8px;
+  background:#fff6e0;
+  color:#644309;
+  font-size:12px;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+  box-shadow:0 5px 15px #132c4440;
+  z-index:73;
+}
+.tablet-layout-marker[hidden],
+.tablet-layout-ghost[hidden],
+.tablet-layout-editbar[hidden]{display:none}
+
+.tablet-layout-editbar{
+  position:fixed;
+  left:50%;
+  bottom:12px;
+  transform:translateX(-50%);
+  width:min(560px,calc(100vw - 24px));
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  box-sizing:border-box;
+  padding:12px 16px;
+  border:1px solid #25798d;
+  border-radius:12px;
+  background:#fff;
+  color:#24404d;
+  box-shadow:0 8px 30px #13354738;
+  z-index:74;
+  pointer-events:auto;
+}
+.tablet-layout-editbar strong{display:block;font-size:15px}
+.tablet-layout-editbar p{margin:6px 0 10px;font-size:12px;line-height:1.5;color:#536b7c}
+.tablet-layout-editbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tablet-layout-editbar-actions button{
+  min-height:44px;
+  min-width:44px;
+  padding:10px 14px;
+  border:1px solid #cfdae1;
+  border-radius:8px;
+  background:#f6f8fa;
+  color:#2d4a58;
+  font:inherit;
+  cursor:pointer;
+}
+.tablet-layout-editbar-actions button:hover{background:#e8f0f4}
+.tablet-layout-editbar-actions button:focus-visible{outline:2px solid #418da6;outline-offset:2px}
+.tablet-layout-editbar-actions button.primary,
+.tablet-layout-editbar-actions .tablet-layout-done{
+  background:#315969;
+  border-color:#315969;
+  color:#fff;
+  font-weight:600;
+}
+.tablet-layout-editbar-actions .tablet-layout-done:hover{background:#254858}
+.tablet-layout-status{margin:8px 0 0!important;font-size:12px;color:#415b69}
+.tablet-layout-status:empty{display:none}
+[data-theme="dark"] .tablet-layout-editbar{background:#22333f;color:#e5eef3;border-color:#4b8fa1}
+[data-theme="dark"] .tablet-layout-editbar p,[data-theme="dark"] .tablet-layout-status{color:#b8cbd6}
+[data-theme="dark"] .tablet-layout-editbar-actions button{
+  background:#2b4352;
+  border-color:#456170;
+  color:#e5eef3;
+}
+[data-theme="dark"] .tablet-layout-editbar-actions button:hover{background:#35505f}
+[data-theme="dark"] .tablet-layout-editbar-actions .tablet-layout-done{background:#3f7c8d;border-color:#3f7c8d}
+[data-theme="dark"] .tablet-layout-ghost{background:#4b3a1d;border-color:#b78b3f;color:#f3dfb7}
+[data-theme="dark"] .tablet-layout-marker{background:#e9ac41}
+
+/* Einstellungen */
+.tablet-layout-settings{
+  display:grid;
+  gap:10px;
+  font-size:13px;
+  color:#2d4653;
+}
+.tablet-layout-settings h3{margin:0;font-size:16px}
+.tablet-layout-settings h4{margin:4px 0 0;font-size:13px}
+.tablet-layout-note{margin:0;font-size:12px;line-height:1.5;color:#5c7482}
+.tablet-layout-settings button,
+.tablet-layout-settings input,
+.tablet-layout-settings select{
+  min-height:44px;
+  box-sizing:border-box;
+  font:inherit;
+}
+.tablet-layout-settings button{padding:8px 12px;border:1px solid #cfdae1;border-radius:8px;background:#f6f8fa;color:#2d4a58;cursor:pointer}
+.tablet-layout-settings button:hover{background:#e8f0f4}
+.tablet-layout-settings button:disabled{opacity:.45;cursor:default}
+.tablet-layout-settings button:focus-visible,
+.tablet-layout-settings input:focus-visible,
+.tablet-layout-settings select:focus-visible,
+.tablet-layout-settings textarea:focus-visible{outline:2px solid #418da6;outline-offset:2px}
+.tablet-layout-start,
+.tablet-layout-swap{width:100%}
+.tablet-layout-swap[aria-pressed="true"]{background:#315969;border-color:#315969;color:#fff}
+.tablet-layout-list{display:grid;gap:6px;max-height:340px;overflow:auto;padding:2px}
+.tablet-layout-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  padding:6px;
+  border:1px solid #dce2e6;
+  border-radius:8px;
+  background:#fbfcfd;
+}
+.tablet-layout-name{flex:1 1 100%;font-weight:600;overflow-wrap:anywhere}
+.tablet-layout-zone{flex:1 1 120px;min-width:0;padding:6px}
+.tablet-layout-back,.tablet-layout-forward{flex:0 0 auto}
+.tablet-layout-visible{display:flex;align-items:center;gap:6px;min-height:44px;flex:0 0 auto}
+.tablet-layout-visible input{min-height:24px;min-width:24px;margin:0}
+.tablet-layout-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.tablet-layout-fields label{display:grid;gap:4px;font-size:12px;color:#4b6572}
+.tablet-layout-fields input{width:100%;padding:6px}
+.tablet-layout-grip-output{font-variant-numeric:tabular-nums}
+.tablet-layout-library{display:grid;gap:6px;padding-top:6px;border-top:1px solid #e2e8ec}
+.tablet-layout-names,
+.tablet-layout-name-input{width:100%;padding:6px}
+.tablet-layout-library-actions,
+.tablet-layout-text-actions{display:flex;flex-wrap:wrap;gap:6px}
+.tablet-layout-library-actions button,
+.tablet-layout-text-actions button{flex:1 1 90px}
+.tablet-layout-text-field{display:grid;gap:4px;font-size:12px;color:#4b6572}
+.tablet-layout-text{
+  width:100%;
+  min-height:88px;
+  box-sizing:border-box;
+  padding:8px;
+  font:12px/1.4 ui-monospace,Consolas,monospace;
+  border:1px solid #cfdae1;
+  border-radius:8px;
+  resize:vertical;
+}
+[data-theme="dark"] .tablet-layout-settings{color:#d9e6ee}
+[data-theme="dark"] .tablet-layout-note{color:#a9bfcc}
+[data-theme="dark"] .tablet-layout-settings button{background:#2b4352;border-color:#456170;color:#e5eef3}
+[data-theme="dark"] .tablet-layout-settings button:hover{background:#35505f}
+[data-theme="dark"] .tablet-layout-swap[aria-pressed="true"]{background:#3f7c8d;border-color:#3f7c8d}
+[data-theme="dark"] .tablet-layout-row{background:#253845;border-color:#3a5160}
+[data-theme="dark"] .tablet-layout-fields label,
+[data-theme="dark"] .tablet-layout-text-field{color:#a9bfcc}
+[data-theme="dark"] .tablet-layout-library{border-color:#3a5160}
+[data-theme="dark"] .tablet-layout-settings input,
+[data-theme="dark"] .tablet-layout-settings select,
+[data-theme="dark"] .tablet-layout-text{
+  background:#1b2b36;
+  border-color:#456170;
+  color:#e5eef3;
+}
+
+@media(max-width:600px){
+  .tablet-layout-row{padding:8px}
+  .tablet-layout-zone{flex:1 1 100%}
+  .tablet-layout-fields{grid-template-columns:1fr}
+}

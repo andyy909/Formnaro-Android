@@ -104,7 +104,7 @@ export function createOperations(kernel){
       return makeImport(normalizeRawMesh(data));
     }
     if(job==='import'){
-      if(payload.prepared){const {mesh,report}=payload.prepared,normal=normalizeRawMesh(mesh),node=makeNode('import',[0,0,normal.extent[2]/2],{name:payload.name.replace(/\.stl$/i,'').slice(0,200)||'STL-Teil',mesh:normal.mesh,size:normal.size,color:'#79a9ad',notes:JSON.stringify(report)});render(node);return node;}
+      if(payload.prepared){const {mesh,report}=payload.prepared,normal=normalizeRawMesh(mesh),node=makeNode('import',normal.extent.map(v=>v/2),{name:payload.name.replace(/\.stl$/i,'').slice(0,200)||'STL-Teil',mesh:normal.mesh,size:normal.size,color:'#79a9ad',notes:JSON.stringify(report)});render(node);return node;}
       if(payload.buffer.byteLength>25*1024*1024)throw Error('STL ist größer als 25 MB.');
       const {positions}=readImportStl(payload.buffer,{maxTriangles:250000});
       const original={verts:Array.from(positions),triangles:Array.from({length:positions.length/3},(_,i)=>i)};
@@ -114,7 +114,7 @@ export function createOperations(kernel){
       try{normal=normalizeMesh(original);}catch{
         const {autoRepairMiniMesh}=await import('./repair.js');fixed=autoRepairMiniMesh(original);normal=normalizeMesh(fixed.mesh);
       }
-      const node=makeNode('import',undefined,{name:payload.name.replace(/\.stl$/i,'').slice(0,200)||'STL-Teil',mesh:normal.mesh,size:normal.size,color:'#79a9ad',...(fixed?{repairSource:original,repairReport:fixed.report}:{})});node.pos=[0,0,node.size[2]/2];render(node);return node;
+      const node=makeNode('import',undefined,{name:payload.name.replace(/\.stl$/i,'').slice(0,200)||'STL-Teil',mesh:normal.mesh,size:normal.size,color:'#79a9ad',...(fixed?{repairSource:original,repairReport:fixed.report}:{})});node.pos=node.size.map(v=>v/2);render(node);return node;
     }
     if(job==='info')return {cacheEntries:cache.size,cacheBytes,heapBytes:kernel.HEAPU8?.length||0};
     throw Error('Unbekannter Mini-Auftrag.');

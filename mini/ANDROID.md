@@ -1,7 +1,8 @@
-# Formnaro Mini Mesh für Android-Tablets
+# Formnaro CAD für Android
 
-Erste installierbare Testausgabe: **0.5.0-android.1**. Referenzgerät ist das
-Galaxy Tab S7. Die App verwendet keine Samsung-spezifischen APIs.
+Die öffentliche GitHub-Ausgabe ist **0.7.0** (Versionscode 70). Der
+[Download mit Versionshinweisen](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.7.0)
+enthält die signierte APK. Die App verwendet keine Samsung-spezifischen APIs.
 
 ## Voraussetzungen und Installation
 
@@ -14,11 +15,10 @@ Galaxy Tab S7. Die App verwendet keine Samsung-spezifischen APIs.
   Deinstallation löscht interne Projekte, Einstellungen und Bibliothek.
   Wichtige Projekte vorher als `.fmini` sichern.
 
-Dies ist eine mit dem lokalen Android-Debugschlüssel signierte Testausgabe.
-Eine Veröffentlichung im Play Store und eine dauerhafte Releasesignatur
-sind nicht Bestandteil dieser Ausgabe. Der private Schlüssel gehört nicht
-in Git oder Weitergabepakete. Vor einer späteren Veröffentlichung muss der
-Signierungs- und Aktualisierungspfad festgelegt werden.
+Die GitHub-APK verwendet ab 0.6.0-r4 den aktuellen Formnaro-App-Schlüssel.
+Bei einem Signaturkonflikt die vorhandene App mit ihren lokalen Projekten
+installiert lassen. Der Entwicklungsbuild aus dem Buildhelfer verwendet eine
+separate Debug-Signatur.
 
 ## Bedienung
 
@@ -33,8 +33,10 @@ Signierungs- und Aktualisierungspfad festgelegt werden.
   Für gemeinsame Bearbeitung den Schalter anschließend wieder ausschalten.
 - Formen und Eigenschaften lassen sich über die oberen Schalter einblenden.
   Die Werkzeugleiste lässt sich auf schmalen Fenstern seitlich scrollen.
-- **KI:** Öffnet den Chat in der Hauptansicht und im CAD-Projekt. Ziehe das
-  Fenster an der Titelleiste oder wechsle mit **Vollbild** zur großen Ansicht.
+- **KI:** Öffnet den Chat in der Hauptansicht und im CAD-Projekt. Über den
+  Umschalter wechselst du zwischen **Formnaro am PC** und **Auf diesem Tablet**.
+  Ziehe das Fenster an der Titelleiste oder wechsle mit **Vollbild** zur großen
+  Ansicht. Den Tablet-Zugang richtest du unter **Einstellungen → KI** ein.
 - **Speichern/Öffnen/Importieren/Exportieren:** Android-Dateiauswahl.
   STL-Export umfasst weiterhin nur markierte sichtbare Teile.
 - **2D-Skizze → Maße und Details → Skizze öffnen:** Lädt eine OCAD-Skizze
@@ -52,8 +54,11 @@ Signierungs- und Aktualisierungspfad festgelegt werden.
 ## Speicherung und Offlinebetrieb
 
 Alle Programmdateien und der Manifold-WASM-Kern liegen in der APK. Die lokale
-Modellierung arbeitet offline. Android-Dateianbieter können eigene Cloudspeicher
-anbieten, wenn der Nutzer diese im Systemdialog auswählt.
+Modellierung sowie Projekte und Bibliothek arbeiten offline – ausgenommen
+**KI-Anfragen** (im Modus **Auf diesem Tablet** sowie bei Anmeldung, Modellabruf
+und Verbindungstest unter **Einstellungen → KI**), die direkt per HTTPS an den
+gewählten Anbieter gesendet werden. Android-Dateianbieter können eigene
+Cloudspeicher anbieten, wenn der Nutzer diese im Systemdialog auswählt.
 
 Bestätigte Änderungen werden direkt an eine geordnete native Schreibwarteschlange
 übergeben. Android `AtomicFile` schützt die letzte vollständige interne Sicherung.
@@ -64,19 +69,33 @@ Rechenschritts bei Stromausfall oder erzwungenem Prozessende.
 
 `.fmini` bleibt Format 1 und ist mit Mini 0.5 für Windows austauschbar.
 
-## Gemeinsamer Agentenchat
+## KI auf dem Tablet und gemeinsamer Agentenchat
 
+Der Agentenchat ist in Debug-APKs verfügbar. Für einen Release-Build mit
+Agentenchat (z. B. für GitHub) beim Gradle-Aufruf für die APK ausdrücklich
+`-PformnaroAgentChat=true` setzen. Das Play-Bundle ohne diesen Parameter
+enthält die direkte KI-Auskunft im PC-Verbindungsdialog.
+
+Im Modus **Auf diesem Tablet** kommuniziert die App direkt mit dem unter
+**Einstellungen → KI** gewählten Anbieter (ChatGPT-Konto, DeepSeek oder OpenAI).
+API-Schlüssel und Anmelde-Token bleiben verschlüsselt in der nativen Android-Hülle
+und erreichen die WebView nicht. Beim Senden werden Auftrag, Chatverlauf,
+Modellkontext und angehängte Bilder an den gewählten Anbieter übertragen.
+Änderungen werden zunächst lokal als Vorschau geprüft und erst nach deiner
+ausdrücklichen Übernahme in das Projekt übernommen.
+
+Im Modus **Formnaro am PC** teilen Tablet und PC den Verlauf des Windows-Agenten:
 In Formnaro für Windows unter **Projekte → Tablet verbinden** die Freigabe
 **Formnaro-Agentenchat teilen** auswählen und das Tablet koppeln. Im Tablet-Chat
 öffnet **PC-Verbindung** die Kopplungsansicht. Auf dem PC müssen ein KI-Zugang
 und die lokale KI-Schnittstelle eingerichtet sein.
 
-Tablet und PC teilen den Verlauf des Windows-Agenten. Er arbeitet im am PC
-geöffneten CAD-Projekt und kann dort Änderungen übernehmen und Exporte
-erzeugen. Der KI-Zugang bleibt auf dem PC. Der Tablet-Chat sendet Textaufträge
-über das lokale Netz und lädt den gemeinsamen Verlauf über die gekoppelte
-TLS-Verbindung. Das lokale Tablet-Projekt bleibt unabhängig davon editierbar.
-Gespeicherte Freigaben lassen sich unter **Tablet verbinden** entziehen.
+Der Windows-Agent arbeitet im am PC geöffneten CAD-Projekt und kann dort
+Änderungen übernehmen und Exporte erzeugen. Der PC-KI-Zugang bleibt auf dem PC.
+Der Tablet-Chat sendet Textaufträge über das lokale Netz und lädt den gemeinsamen
+Verlauf über die gekoppelte TLS-Verbindung. Das lokale Tablet-Projekt bleibt
+unabhängig davon editierbar. Gespeicherte Freigaben lassen sich unter **Tablet
+verbinden** entziehen.
 
 ## Architektur und Build
 

@@ -40,9 +40,43 @@ export function createTabletDrawingDimensions(reportError) {
     return {button, direction, amount};
   });
 
+  const radiusKey = 'formnaro-tablet-sketch-show-radius';
+  const readRadius = () => { try { return localStorage.getItem(radiusKey) === '1'; } catch { return false; } };
+  let showRadius = readRadius();
+  const allKey = 'formnaro-tablet-sketch-show-dimensions';
+  const readAll = () => { try { return localStorage.getItem(allKey) !== '0'; } catch { return true; } };
+  let showAll = readAll();
+  const allToggle = document.createElement('button');
+  allToggle.type = 'button';
+  allToggle.hidden = true;
+  allToggle.onclick = () => {
+    showAll = !showAll;
+    try { localStorage.setItem(allKey, showAll ? '1' : '0'); } catch { /* setting stays for this session */ }
+    show(lastMeasurement);
+  };
+  const radiusToggle = document.createElement('button');
+  radiusToggle.type = 'button';
+  radiusToggle.hidden = true;
+  radiusToggle.onclick = () => {
+    showRadius = !showRadius;
+    try { localStorage.setItem(radiusKey, showRadius ? '1' : '0'); } catch { /* setting stays for this session */ }
+    show(lastMeasurement);
+  };
+  row.append(radiusToggle, allToggle);
+  let lastMeasurement;
+
   function show(measurement) {
+    lastMeasurement = measurement;
     row.hidden = !measurement;
-    const values = Object.entries(measurement?.values ?? {});
+    // Dimensions along straight lines are always shown; the radius can be switched on.
+    const hasRadius = measurement?.values?.radius !== undefined;
+    allToggle.hidden = !measurement;
+    allToggle.textContent = showAll ? 'Maße ausblenden' : 'Maße einblenden';
+    allToggle.setAttribute('aria-pressed', String(showAll));
+    radiusToggle.hidden = !hasRadius || !showAll;
+    radiusToggle.textContent = showRadius ? 'Radius ausblenden' : 'Radius einblenden';
+    radiusToggle.setAttribute('aria-pressed', String(showRadius));
+    const values = Object.entries(measurement?.values ?? {}).filter(([key]) => showAll && (showRadius || key !== 'radius'));
     for (const [index, {button, direction, amount}] of fields.entries()) {
       const entry = values[index];
       button.hidden = !entry;

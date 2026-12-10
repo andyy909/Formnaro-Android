@@ -5,6 +5,7 @@
   --chat-muted: #506877;
   --chat-border: #c6d5df;
   --chat-user: #e1f2f4;
+  --chat-accent: #245765;
   --chat-alert: #8e3e31;
   position: fixed;
   z-index: 30;
@@ -31,6 +32,7 @@
   --chat-muted: var(--dark-muted);
   --chat-border: var(--dark-border);
   --chat-user: var(--dark-active);
+  --chat-accent: var(--dark-accent, #95d9e5);
   --chat-alert: #ffbeae;
 }
 
@@ -168,6 +170,183 @@
 .tablet-agent-actions { justify-content: flex-end; }
 
 @media (max-height: 410px) {
-  .tablet-agent-heading, .tablet-agent-connection, .tablet-agent-compose { padding-block: 3px; }
+  .tablet-agent-heading, .tablet-agent-modes, .tablet-agent-connection, .tablet-agent-compose { padding-block: 3px; }
   .tablet-agent-compose { gap: 4px; }
+}
+
+#tablet-agent-chat [hidden] {
+  display: none !important;
+}
+
+.tablet-agent-modes {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--chat-soft);
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.tablet-agent-modes button {
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--chat-border);
+  border-radius: 9px;
+  background: var(--chat-surface);
+  color: var(--chat-muted);
+  font-weight: 600;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.tablet-agent-modes button[aria-pressed="true"] {
+  background: var(--chat-user);
+  border-color: var(--chat-accent);
+  color: var(--chat-text);
+}
+
+.tablet-agent-local-setup {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: var(--chat-soft);
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.tablet-agent-local-setup.is-empty {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  padding: 20px;
+  background: transparent;
+  border-bottom: 0;
+}
+
+.tablet-agent-local-setup p {
+  margin: 0;
+  color: var(--chat-text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.tablet-agent-local-host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat {
+  position: static;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--chat-surface);
+  color: var(--chat-text);
+  font-size: 14px;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-heading {
+  background: var(--chat-soft);
+  border-bottom: 1px solid var(--chat-border);
+  padding: 4px 8px;
+  gap: 4px;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat :is(button, select) {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-model-picker {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--chat-border);
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-model-row {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-model-row select,
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-effort-row select {
+  height: auto;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 14px;
+  background: var(--chat-surface);
+  color: var(--chat-text);
+  border: 1px solid var(--chat-border);
+  border-radius: 8px;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-model-row #ai-chat-provider {
+  width: auto;
+  flex: 1 1 130px;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-model-row #ai-chat-model {
+  flex: 2 1 160px;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat #ai-chat-prompt {
+  font-size: 16px;
+  min-height: 52px;
+  max-height: 150px;
+  padding: 8px 10px;
+  background: var(--chat-surface);
+  color: var(--chat-text);
+  border-color: var(--chat-border);
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-actions button,
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-proposal-actions button {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat #ai-chat-attachments > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#tablet-agent-chat .tablet-agent-local-host .cad-ai-chat #ai-chat-attachments button {
+  position: static;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+}
+
+[data-theme="dark"] #tablet-agent-chat .tablet-agent-local-host .cad-ai-chat {
+  background: var(--chat-surface);
+  color: var(--chat-text);
+}
+
+[data-theme="dark"] #tablet-agent-chat .tablet-agent-local-host .cad-ai-chat .ai-chat-heading {
+  background: var(--chat-soft);
 }

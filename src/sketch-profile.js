@@ -123,6 +123,14 @@ export function appendProfileLoop(sketch,entities,role='hole'){
 }
 export function profileLines(points,{construction=false}={}){return points.map((start,i)=>({id:profileId('line'),type:'line',start:[...start],end:[...points[(i+1)%points.length]],construction}));}
 export function profileFromLegacy(sketch,resolved){const next={version:2,kind:'profile',variables:structuredClone(sketch.variables),dimensions:{height:sketch.dimensions.height},elements:[],loops:[]};let entities;if(sketch.kind==='circle')entities=[{id:profileId('circle'),type:'circle',center:['0','0'],diameter:sketch.dimensions.diameter,construction:false}];else if(sketch.kind==='rectangle'){const w=sketch.dimensions.width,d=sketch.dimensions.depth;entities=profileLines([[`-(${w})/2`,`-(${d})/2`],[`(${w})/2`,`-(${d})/2`],[`(${w})/2`,`(${d})/2`],[`-(${w})/2`,`(${d})/2`]]);}else entities=profileLines(sketch.points);return appendProfileLoop(next,entities,'outer');}
+/** Rotated slot (Langloch): two straight sides and two half-circle ends around centers start/end. */
+export function profileSlot(start,end,radius,{construction=false}={}){
+ const dx=end[0]-start[0],dy=end[1]-start[1],length=Math.hypot(dx,dy);
+ if(!(length>1e-8)||!(radius>0)||!Number.isFinite(length+radius))fail('Langloch braucht zwei verschiedene Mittelpunkte und einen Radius.');
+ const d=[dx/length,dy/length],n=[-d[1],d[0]],at=(c,s,t)=>[c[0]+n[0]*s*radius+d[0]*t*radius,c[1]+n[1]*s*radius+d[1]*t*radius],base={construction};
+ const line=(a,b)=>({id:profileId('line'),type:'line',start:a,end:b,...base}),arc=(a,b,c)=>({id:profileId('arc'),type:'arc',start:a,through:b,end:c,...base});
+ return [line(at(start,1,0),at(end,1,0)),arc(at(end,1,0),at(end,0,1),at(end,-1,0)),line(at(end,-1,0),at(start,-1,0)),arc(at(start,-1,0),at(start,0,-1),at(start,1,0))];
+}
 export function profilePrimitive(type,start,end,{radius=2,construction=false}={}){
  if(!['line','arc','circle','rectangle','roundrect','slot'].includes(type))fail('Unbekannte Zeichenform.');
  const min=[0,1].map(k=>Math.min(start[k],end[k])),max=[0,1].map(k=>Math.max(start[k],end[k])),w=max[0]-min[0],h=max[1]-min[1],base={construction};

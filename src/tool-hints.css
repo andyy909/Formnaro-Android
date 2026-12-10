@@ -1,0 +1,26 @@
+.tool-hint {
+  position: fixed;
+  box-sizing: border-box;
+  z-index: 10000;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border: 1px solid #8ba8b6;
+  border-radius: 7px;
+  background: #fffffff2;
+  color: #243b48;
+  box-shadow: 0 4px 16px #203b4d33;
+  font: 600 12px/1.35 "Segoe UI", Arial, sans-serif;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  user-select: none;
+  touch-action: none;
+}
+
+[data-theme="dark"] .tool-hint {
+  border-color: #8aa6b9;
+  background: #213140f2;
+  color: #f3f7fa;
+  box-shadow: 0 4px 18px #00000088;
+}

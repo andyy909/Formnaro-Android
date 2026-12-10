@@ -62,7 +62,7 @@ const axes = ['X', 'Y', 'Z'];
 const formatCoordinate = new Intl.NumberFormat('de-DE', {maximumFractionDigits: 3});
 
 export function createTabletCadWorkspace({
-  bridge, gestureSettings, openSnapshot, openPcSketch, openAttachedSketch, receiveFaceSketch, onPcLiveChange, addTo3D, openAgent,
+  bridge, gestureSettings, openSnapshot, openPcSketch, openAttachedSketch, receiveFaceSketch, onPcLiveChange, addTo3D, openAgent, onRecent,
 }) {
   const files = createTabletCadProjectFiles({bridge});
   const request = tabletCadWorker.request;
@@ -1298,6 +1298,16 @@ export function createTabletCadWorkspace({
     if (snapshot) await setConfirmed(snapshot, null);
     else setScene(emptyScene, null);
   }
+  function captureRecent(recentId) {
+    if (!recentId || !onRecent) return;
+    try {
+      render();
+      const canvas = el('viewport').querySelector('canvas');
+      void Promise.resolve(onRecent(recentId, canvas)).catch(() => {});
+    } catch {
+      // Thumbnail capture must never interrupt opening or saving.
+    }
+  }
   function openFile(selected) {
     if (busy || calculation) {
       if (selected !== pendingImport) releaseImport(selected);
@@ -1318,7 +1328,10 @@ export function createTabletCadWorkspace({
       }
       clearOpenConfirmation(selected);
       const opened = await files.open(selected);
-      if (opened) await activateFile(opened);
+      if (opened) {
+        await activateFile(opened);
+        captureRecent(opened.recentId);
+      }
     });
   }
   open.onclick = () => void openFile(pendingImport);
@@ -1366,7 +1379,8 @@ export function createTabletCadWorkspace({
     const text = copyText(confirmed);
     if (typeof text !== 'string') return;
     const name = documentName();
-    if (await files.saveCopy({name, text})) {
+    let savedRecentId;
+    if (await files.saveCopy({name, text}, {onRecent: id => { savedRecentId = id; }})) {
       savedRevision = confirmed?.revision;
       clearOpenConfirmation();
       try {
@@ -1375,6 +1389,7 @@ export function createTabletCadWorkspace({
       } catch (error) {
         status.textContent = 'Dateikopie gespeichert. ' + error.message;
       }
+      captureRecent(savedRecentId);
     }
   });
   close.onclick = () => {

@@ -1,0 +1,214 @@
+/* Vorschaukarten auf dem Startbild. Liegt über der 3D-Fläche, nimmt aber nur
+   auf den Karten selbst Zeigerereignisse an. */
+.tablet-recent {
+  position: relative;
+  z-index: 1;
+  max-width: 470px;
+  margin: 0 auto;
+  pointer-events: none;
+  white-space: normal;
+}
+
+.tablet-recent[hidden] {
+  display: none;
+}
+
+.tablet-recent-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablet-recent-card {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  width: 138px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #dce2e6;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px #354d5b12;
+}
+
+.tablet-recent-open {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 0 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: #354956;
+  text-align: left;
+  white-space: normal;
+}
+
+.tablet-recent-open:hover {
+  background: #f2f6f8;
+}
+
+.tablet-recent-image,
+.tablet-recent-placeholder {
+  display: block;
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  background: #edf1f4;
+}
+
+.tablet-recent-placeholder {
+  position: relative;
+}
+
+.tablet-recent-placeholder::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  width: 30px;
+  height: 24px;
+  transform: translateX(-50%);
+  border: 2px solid #c5d3db;
+  border-radius: 4px;
+}
+
+.tablet-recent-placeholder::after {
+  content: '';
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  width: 20px;
+  height: 2px;
+  transform: translateX(-50%);
+  background: #c5d3db;
+}
+
+.tablet-recent-name {
+  max-width: 100%;
+  padding: 2px 9px 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablet-recent-time {
+  padding: 0 9px;
+  font-size: 10px;
+  color: #8397a3;
+}
+
+.tablet-recent-remove {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #e5eaed;
+  border-radius: 0;
+  color: #718a98;
+  font-size: 11px;
+}
+
+.tablet-recent-remove:hover {
+  background: #f7eded;
+  color: #955343;
+}
+
+.tablet-recent-notice {
+  pointer-events: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #fff3ee;
+  border: 1px solid #e8c9ba;
+  border-radius: 9px;
+  color: #7a4a38;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.tablet-recent-notice-text {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.tablet-recent-notice-action {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-color: #d8b5a5;
+  background: #fff;
+  color: #7a4a38;
+  font-size: 11px;
+}
+
+[data-theme="dark"] .tablet-recent-card {
+  background: var(--dark-panel, #1e2d38);
+  border-color: var(--dark-border, #4a6575);
+  box-shadow: 0 4px 12px #00000033;
+}
+
+[data-theme="dark"] .tablet-recent-open {
+  color: var(--dark-text, #eef5f8);
+}
+
+[data-theme="dark"] .tablet-recent-open:hover {
+  background: var(--dark-hover, #354e5d);
+}
+
+[data-theme="dark"] .tablet-recent-image,
+[data-theme="dark"] .tablet-recent-placeholder {
+  background: var(--dark-control, #293c49);
+}
+
+[data-theme="dark"] .tablet-recent-placeholder::before,
+[data-theme="dark"] .tablet-recent-placeholder::after {
+  border-color: var(--dark-border, #4a6575);
+  background-color: var(--dark-border, #4a6575);
+}
+
+[data-theme="dark"] .tablet-recent-placeholder::before {
+  background: transparent;
+}
+
+[data-theme="dark"] .tablet-recent-time {
+  color: var(--dark-muted, #b1c5d0);
+}
+
+[data-theme="dark"] .tablet-recent-remove {
+  border-top-color: var(--dark-border, #4a6575);
+  color: var(--dark-muted, #b1c5d0);
+}
+
+[data-theme="dark"] .tablet-recent-remove:hover {
+  background: #4a2f2a;
+  color: #ffd9c9;
+}
+
+[data-theme="dark"] .tablet-recent-notice {
+  background: #3d2a24;
+  border-color: #7a4a38;
+  color: #ffd9c9;
+}
+
+[data-theme="dark"] .tablet-recent-notice-action {
+  border-color: #7a4a38;
+  background: var(--dark-control, #293c49);
+  color: #ffd9c9;
+}

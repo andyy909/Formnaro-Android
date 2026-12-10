@@ -1,6 +1,14 @@
 import './tablet-agent-chat.css';
 
-export function createTabletAgentChat({bridge, openConnection, openWorkshop}) {
+export function createTabletAgentChat({
+  bridge,
+  allowPcAgent = true,
+  openConnection,
+  openWorkshop,
+  openAiSettings,
+  getLocalSettings,
+  mountLocalAi,
+}) {
   const root = document.createElement('section');
   root.id = 'tablet-agent-chat';
   root.setAttribute('aria-labelledby', 'tablet-agent-title');
@@ -13,7 +21,11 @@ export function createTabletAgentChat({bridge, openConnection, openWorkshop}) {
       <button type="button" data-view aria-pressed="false">Vollbild</button>
       <button type="button" data-close aria-label="KI-Chat schließen">×</button>
     </div>
-    <div class="tablet-agent-body">
+    <div class="tablet-agent-modes" role="group" aria-label="KI-Modus">
+      <button type="button" data-mode="pc" aria-pressed="true">Formnaro am PC</button>
+      <button type="button" data-mode="tablet" aria-pressed="false">Auf diesem Tablet</button>
+    </div>
+    <div class="tablet-agent-body" data-panel="pc">
       <div class="tablet-agent-connection">
         <span data-target>Formnaro am PC</span>
         <button type="button" data-connect>PC-Verbindung</button>
@@ -29,14 +41,27 @@ export function createTabletAgentChat({bridge, openConnection, openWorkshop}) {
           <button type="submit" class="primary" disabled>Senden</button>
         </div>
       </form>
+    </div>
+    <div class="tablet-agent-body tablet-agent-local" data-panel="tablet" hidden>
+      <div class="tablet-agent-local-setup" data-local-setup hidden>
+        <p data-local-setup-text role="status"></p>
+        <button type="button" class="primary" data-ai-settings>KI-Einstellungen</button>
+      </div>
+      <div class="tablet-agent-local-host" data-local-host></div>
     </div>`;
   const find = selector => root.querySelector(selector);
   const title = find('h2'), head = find('.tablet-agent-grip'), view = find('[data-view]');
-  const log = find('[role=log]'), target = find('[data-target]'), status = find('[data-status]');
-  const form = find('form'), prompt = find('textarea'), send = find('[type=submit]'), cancel = find('[data-cancel]');
+  const pcModeButton = find('[data-mode="pc"]'), tabletModeButton = find('[data-mode="tablet"]');
+  const pcPanel = find('[data-panel="pc"]'), localPanel = find('[data-panel="tablet"]');
+  const localSetup = find('[data-local-setup]'), localSetupText = find('[data-local-setup-text]');
+  const localHost = find('[data-local-host]'), aiSettingsButton = find('[data-ai-settings]');
+  const log = pcPanel.querySelector('[role=log]'), target = pcPanel.querySelector('[data-target]'), status = pcPanel.querySelector('[data-status]');
+  const form = pcPanel.querySelector('form'), prompt = pcPanel.querySelector('textarea'), send = pcPanel.querySelector('[type=submit]'), cancel = pcPanel.querySelector('[data-cancel]');
   const labels = {user: 'Du', assistant: 'Formnaro-Agent', tool: 'Werkzeug', notice: 'Formnaro', error: 'Fehler'};
   let expanded = false, position, drag, opener, host, state, timer, operation, version = 0;
   let loadedLog = '', retry, errorMessage = '', commandError = '', reading = false;
+  pcModeButton.hidden = !allowPcAgent;
+  let mode = allowPcAgent ? 'pc' : 'tablet', localVersion = 0, localAi = null, localAiLoading = null;
 
   function place() {
     if (root.hidden) return;
@@ -113,7 +138,7 @@ export function createTabletAgentChat({bridge, openConnection, openWorkshop}) {
 
   function schedule(delay = 1200) {
     clearTimeout(timer);
-    if (!root.hidden && !document.hidden && !operation && !reading) timer = setTimeout(refresh, delay);
+    if (!root.hidden && !document.hidden && mode === 'pc' && !operation && !reading) timer = setTimeout(refresh, delay);
   }
   async function request(input) {
     const result = await bridge.pcTransferAgent(input);
@@ -121,7 +146,7 @@ export function createTabletAgentChat({bridge, openConnection, openWorkshop}) {
     return result.chat;
   }
   async function refresh() {
-    if (root.hidden || document.hidden || operation || reading) return;
+    if (root.hidden || document.hidden || mode !== 'pc' || operation || reading) return;
     const ticket = version;
     reading = true;
     try {
@@ -185,10 +210,130 @@ export function createTabletAgentChat({bridge, openConnection, openWorkshop}) {
     if (!operation && state?.canCancel) void command({action: 'cancel', requestId: state.requestId});
   };
 
+  async function readLocalAuth() {
+    let settings = null;
+    if (typeof getLocalSettings === 'function') {
+      settings = await getLocalSettings();
+    }
+    if (settings && typeof settings === 'object') {
+      const anyAuth = Array.isArray(settings.providers)
+        ? settings.providers.some(provider => provider?.hasKey === true)
+        : settings.hasKey === true;
+      const selectedHasKey = settings.hasKey === true;
+      let pending = false;
+      if (!anyAuth && typeof bridge?.aiStatus === 'function') {
+        const raw = await bridge.aiStatus();
+        if (raw?.ok === false) throw Error(raw.error || 'KI-Status nicht verfügbar.');
+        pending = raw?.chatgpt?.pending === true;
+      }
+      return {anyAuth, selectedHasKey, pending};
+    }
+    if (typeof bridge?.aiStatus === 'function') {
+      const raw = await bridge.aiStatus();
+      if (raw?.ok === false) throw Error(raw.error || 'KI-Status nicht verfügbar.');
+      const chatgptConnected = raw?.chatgpt?.connected === true;
+      const providerKey = Object.values(raw?.providers ?? {}).some(entry => entry?.hasKey === true);
+      const anyAuth = chatgptConnected || providerKey;
+      return {anyAuth, selectedHasKey: anyAuth, pending: raw?.chatgpt?.pending === true};
+    }
+    return {anyAuth: false, selectedHasKey: false, pending: false};
+  }
+
+  async function refreshLocal({refreshModels = false} = {}) {
+    if (root.hidden || mode !== 'tablet') return;
+    const ticket = ++localVersion;
+    try {
+      const auth = await readLocalAuth();
+      if (ticket !== localVersion || mode !== 'tablet' || root.hidden) return;
+      if (!auth.anyAuth) {
+        localSetup.classList.add('is-empty');
+        localSetupText.textContent = auth.pending
+          ? 'Anmeldung bei ChatGPT läuft noch. Prüfe den Stand in den KI-Einstellungen.'
+          : 'Auf diesem Tablet ist noch kein KI-Zugang angemeldet.';
+        localSetup.hidden = false;
+        localHost.hidden = true;
+        return;
+      }
+      localSetup.classList.remove('is-empty');
+      localSetupText.textContent = auth.selectedHasKey
+        ? ''
+        : 'Für den gewählten Anbieter ist noch kein Zugang eingerichtet.';
+      localSetup.hidden = auth.selectedHasKey;
+      localHost.hidden = false;
+      const wasMounted = !!localAi;
+      if (!localAi && typeof mountLocalAi === 'function') {
+        localAiLoading ??= Promise.resolve(mountLocalAi(localHost)).then(value => {
+          localAi = value;
+          return value;
+        }).finally(() => {
+          localAiLoading = null;
+        });
+        await localAiLoading;
+        if (ticket !== localVersion || mode !== 'tablet' || root.hidden) return;
+      }
+      const chatRoot = localHost.querySelector('#ai-chat');
+      const chatBody = localHost.querySelector('#ai-chat-body');
+      if (chatRoot) chatRoot.classList.remove('collapsed');
+      if (chatBody) chatBody.hidden = false;
+      localHost.querySelector('#ai-chat-toggle')?.setAttribute('aria-expanded', 'true');
+      if (wasMounted && refreshModels && typeof localAi?.ui?.chat?.refreshModels === 'function') {
+        await localAi.ui.chat.refreshModels();
+      }
+    } catch (error) {
+      if (ticket !== localVersion || mode !== 'tablet' || root.hidden) return;
+      localSetup.classList.toggle('is-empty', !localAi);
+      localSetupText.textContent = error?.message || 'KI auf diesem Tablet konnte nicht geladen werden.';
+      localSetup.hidden = false;
+      localHost.hidden = !localAi;
+    }
+  }
+
+  function applyMode() {
+    pcModeButton.setAttribute('aria-pressed', String(mode === 'pc'));
+    tabletModeButton.setAttribute('aria-pressed', String(mode === 'tablet'));
+    pcPanel.hidden = mode !== 'pc';
+    localPanel.hidden = mode !== 'tablet';
+  }
+
+  function setMode(nextMode) {
+    if (nextMode !== 'tablet' && (nextMode !== 'pc' || !allowPcAgent)) return;
+    if (mode === nextMode) return;
+    mode = nextMode;
+    applyMode();
+    if (root.hidden) return;
+    if (mode === 'tablet') {
+      clearTimeout(timer);
+      version++;
+      void refreshLocal({refreshModels: true});
+    } else {
+      localVersion++;
+      controls();
+      schedule(0);
+    }
+  }
+
+  pcModeButton.onclick = () => setMode('pc');
+  tabletModeButton.onclick = () => setMode('tablet');
+  aiSettingsButton.onclick = async () => {
+    if (typeof openAiSettings !== 'function') return;
+    try {
+      await openAiSettings();
+    } catch (error) {
+      localSetupText.textContent = error?.message || 'KI-Einstellungen konnten nicht geöffnet werden.';
+      localSetup.hidden = false;
+    }
+  };
+  localHost.addEventListener('change', event => {
+    if (event.target?.id === 'ai-chat-provider' && mode === 'tablet' && !root.hidden) {
+      setTimeout(() => { void refreshLocal({refreshModels: false}); }, 0);
+    }
+  });
+
   function close() {
     if (root.hidden) return false;
     root.hidden = true;
     version++;
+    localVersion++;
     clearTimeout(timer);
     host?.removeEventListener('close', close);
     opener?.setAttribute('aria-expanded', 'false');
@@ -219,7 +364,8 @@ export function createTabletAgentChat({bridge, openConnection, openWorkshop}) {
       close();
     }
     if (event.key === 'Tab' && expanded) {
-      const focusable = [...root.querySelectorAll('button:not([hidden],:disabled),textarea')];
+      const focusable = [...root.querySelectorAll('button:not(:disabled),textarea:not(:disabled),select:not(:disabled),input:not([type=hidden]):not(:disabled)')]
+        .filter(element => !element.closest('[hidden]'));
       const end = event.shiftKey ? focusable.at(-1) : focusable[0];
       if (event.target === title || event.target === (event.shiftKey ? focusable[0] : focusable.at(-1))) {
         event.preventDefault();
@@ -230,7 +376,11 @@ export function createTabletAgentChat({bridge, openConnection, openWorkshop}) {
   window.addEventListener('resize', place);
   window.visualViewport?.addEventListener('resize', place);
   window.visualViewport?.addEventListener('scroll', place);
-  document.addEventListener('visibilitychange', () => schedule(0));
+  document.addEventListener('visibilitychange', () => {
+    if (root.hidden || document.hidden) return;
+    if (mode === 'tablet') void refreshLocal({refreshModels: true});
+    else schedule(0);
+  });
 
   function open(button, dialog) {
     if (!root.hidden) close();
@@ -241,16 +391,20 @@ export function createTabletAgentChat({bridge, openConnection, openWorkshop}) {
     (dialog ?? document.body).append(root);
     host?.addEventListener('close', close, {once: true});
     root.hidden = false;
+    applyMode();
     state = undefined;
     errorMessage = commandError = '';
     renderLog([]);
     controls();
     place();
     title.focus({preventScroll: true});
-    schedule(0);
+    if (mode === 'tablet') void refreshLocal({refreshModels: true});
+    else schedule(0);
   }
   return {
     open,
+    chatHost: localHost,
+    refreshLocal,
     closeIn(dialog) {
       return (dialog ?? null) === (host ?? null) && close();
     },

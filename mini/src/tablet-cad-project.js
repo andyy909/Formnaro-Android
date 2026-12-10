@@ -4,8 +4,8 @@ const inlineLimit = 8 * 1024 * 1024;
 export function createTabletCadProjectFiles({ bridge }) {
   let current = null;
 
-  function readFile({ name, text, project: hydrated }) {
-    if (hydrated) return {name, text, project:hydrated, version:hydrated.version};
+  function readFile({ name, text, project: hydrated, recentId }) {
+    if (hydrated) return {name, text, project:hydrated, version:hydrated.version, ...(recentId ? {recentId} : {})};
     const parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
     const isFutureVersion = parsed?.format === CAD_PROJECT_FORMAT
       && Number.isSafeInteger(parsed.version)
@@ -13,7 +13,7 @@ export function createTabletCadProjectFiles({ bridge }) {
       && !isSupportedCadProjectVersion(parsed.version)
       && Array.isArray(parsed.nodes);
     const project = isFutureVersion ? null : parseCadProject(parsed);
-    return { name: name || 'Formnaro-Projekt.ocad', version: parsed.version, project, text };
+    return { name: name || 'Formnaro-Projekt.ocad', version: parsed.version, project, text, ...(recentId ? {recentId} : {}) };
   }
 
   return {
@@ -58,15 +58,18 @@ export function createTabletCadProjectFiles({ bridge }) {
       if (!result.ok) throw Error(result.error || 'CAD-Wiederherstellungsstand konnte nicht gesichert werden.');
     },
 
-    async saveCopy(file = current) {
+    async saveCopy(file = current, { onRecent } = {}) {
       if (!file) return false;
       const { name, text } = file;
       if (/\.fnpack$/i.test(name) || new TextEncoder().encode(text).length > inlineLimit) {
         const {saveTabletFnpack} = await import('./tablet-cad-fnpack.js');
-        return saveTabletFnpack(bridge,name,text);
+        return saveTabletFnpack(bridge,name,text,undefined,result => {
+          if (result?.recentId) onRecent?.(result.recentId);
+        });
       }
       const result = await bridge.saveCadProject(name, text);
       if (result.error) throw Error(result.error);
+      if (result.ok && result.recentId) onRecent?.(result.recentId);
       return result.ok;
     },
   };

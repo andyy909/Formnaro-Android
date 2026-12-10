@@ -5,6 +5,18 @@ import './style.css';
 import './tablet.css';
 import './gesture-menu.css';
 import './dark-theme.css';
+import '../../src/tool-hints.css';
+import './tablet-settings.css';
+import './tablet-layout-ui.css';
+import './tablet-recent.css';
+import './tablet-ai-settings.css';
+import {installToolHints} from '../../src/tool-hints.js';
+import {tabletToolHint} from './tablet-tool-hints.js';
+import {createTabletSettings} from './tablet-settings.js';
+import {createTabletLayout} from './tablet-layout-ui.js';
+import {createTabletRecent} from './tablet-recent.js';
+import {createTabletAiDesktop} from './tablet-ai-provider.js';
+import {mountTabletAiSettings} from './tablet-ai-settings.js';
 import {createGestureMenu} from './gesture-menu.js';
 import {createGestureSettings} from './gesture-settings.js';
 import {bridge,android} from './platform.js';
@@ -26,38 +38,139 @@ import {createOwnShapes} from './own-shapes.js';
 import {libraryCopies,libraryPlacement,placeLibraryNodes} from './library-placement.js';
 const $=id=>document.getElementById(id);
 let ai=null,aiLoading=null,aiVisual=false;
-let tabletAgent;
+let tabletAgent, tabletAgentEnabled = false;
+const aiButton = $('ai-open');
+aiButton.hidden = android;
+let tabletSettings = null, tabletAiDesktop = null;
+function createTabletStorage() {
+  try {
+    if (window.localStorage && typeof window.localStorage.getItem === 'function') return window.localStorage;
+  } catch {}
+  const memory = new Map();
+  return {
+    getItem: key => (memory.has(key) ? memory.get(key) : null),
+    setItem: (key, value) => { memory.set(key, String(value)); },
+    removeItem: key => { memory.delete(key); },
+  };
+}
+function getTabletAiDesktop() {
+  return (tabletAiDesktop ??= createTabletAiDesktop({bridge, storage: createTabletStorage()}));
+}
+function openTabletAiSettings() {
+  stopPlacement();
+  closeToolMenu();
+  tabletSettings?.open('ai');
+}
 async function openTabletAgent(button, dialog) {
   if (!tabletAgent) {
     const {createTabletAgentChat} = await import('./tablet-agent-chat.js');
     tabletAgent ??= createTabletAgentChat({
       bridge,
+      allowPcAgent: tabletAgentEnabled,
       openConnection: async () => (await getCadProjectDialog()).openConnection(),
-      openWorkshop: async () => (await loadAI()).ui.open(),
+      openWorkshop: async () => (await loadAI({chatHost: tabletAgent?.chatHost})).ui.open(),
+      openAiSettings: openTabletAiSettings,
+      getLocalSettings: () => getTabletAiDesktop().getAISettings(),
+      mountLocalAi: async chatHost => loadAI({chatHost}),
     });
   }
   tabletAgent.open(button, dialog);
 }
 function clearAIPreview(){if(!aiVisual)return;aiVisual=false;document.getElementById('ai-preview-banner')?.remove();viewport.sync(project.nodes,new Map([...geometry].map(([id,v])=>[id,v.data])));}
-async function loadAI(){
- if(ai)return ai;if(aiLoading)return aiLoading;
+async function loadAI({chatHost} = {}){
+ const resolvedHost = android ? (chatHost ?? tabletAgent?.chatHost ?? null) : undefined;
+ if(ai){
+  if(!android||!resolvedHost||ai.ui.chat)return ai;
+  ai.ui.dispose?.();ai=null;aiLoading=null;
+ }
+ if(aiLoading){
+  const loaded=await aiLoading;
+  if(!android||!resolvedHost||loaded.ui.chat)return loaded;
+  return loadAI({chatHost:resolvedHost});
+ }
+ if(android&&!window.offlinecadDesktop)window.offlinecadDesktop=getTabletAiDesktop();
+ const options=android?{chatHost:resolvedHost,settingsOpen:openTabletAiSettings}:{};
  aiLoading=import('./ai.js').then(m=>m.mountMiniAI({snapshot:()=>structuredClone(project),selection:()=>[...selection],busy:()=>busy,request,prepare,cancel:cancelJobs,
   commit:async next=>{if(!await perform('KI-Konstruktion übernehmen',()=>commit(next)))throw Error($('toast').textContent||'Übernahme fehlgeschlagen.');},
   preview:(next,map)=>{viewport.sync(next.nodes,new Map([...map].map(([id,v])=>[id,v.data])));aiVisual=true;let banner=document.getElementById('ai-preview-banner');if(!banner){banner=document.createElement('div');banner.id='ai-preview-banner';document.body.append(banner);}banner.textContent='KI-Vorschau · ursprüngliches Modell bleibt bis zur Übernahme erhalten';},clearPreview:clearAIPreview,
   screenshot:()=>{const src=viewport.previewImage(),bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));return new File([bytes],'Mini-Modell.png',{type:'image/png'});},
-  export:async(args={})=>{const {format='stl',ids}=args;if(format!=='stl'||Object.keys(args).some(k=>!['format','ids'].includes(k))||ids!==undefined&&(!Array.isArray(ids)||!ids.length||ids.length>200||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!project.nodes.some(n=>n.id===id))))throw Error('Vorhandene Mini-Teile und STL wählen.');const nodes=ids?project.nodes.filter(n=>ids.includes(n.id)):project.nodes;const buffer=await request('export',nodes);let text='';const bytes=new Uint8Array(buffer);for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));return {format,base64:btoa(text)};}
+  export:async(args={})=>{const {format='stl',ids}=args;if(format!=='stl'||Object.keys(args).some(k=>!['format','ids'].includes(k))||ids!==undefined&&(!Array.isArray(ids)||!ids.length||ids.length>200||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!project.nodes.some(n=>n.id===id))))throw Error('Vorhandene Mini-Teile und STL wählen.');const nodes=ids?project.nodes.filter(n=>ids.includes(n.id)):project.nodes;const buffer=await request('export',nodes);let text='';const bytes=new Uint8Array(buffer);for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));return {format,base64:btoa(text)};},
+  ...options,
  })).then(value=>(ai=value)).catch(e=>{aiLoading=null;throw e;});return aiLoading;
 }
 $('repair').onclick=()=>actions.repair();
 function showAgent(button, dialog) {
   return openTabletAgent(button, dialog).catch(error => toast('KI konnte nicht geöffnet werden: '+error.message,true));
 }
-$('ai-open').onclick=async event=>{if(android)return showAgent(event.currentTarget);try{const value=await loadAI();await value.open();}catch(e){toast('KI konnte nicht geöffnet werden: '+e.message,true);}};
+aiButton.onclick=async event=>{if(android)return showAgent(event.currentTarget);try{const value=await loadAI();await value.open();}catch(e){toast('KI konnte nicht geöffnet werden: '+e.message,true);}};
 window.offlinecadDesktop?.onAIRequest(async(method,args)=>(await loadAI()).rpc(method,args));
 
 let touchMode='edit',multiSelect=false,alignmentActive=false;
 const gestureSettings = android ? createGestureSettings() : null;
-let cadProjectDialog, tabletSketch, tabletGestures;
+let cadProjectDialog, tabletSketch, tabletGestures, tabletRecent = null;
+const mainCanvas = () => $('viewport')?.querySelector('canvas') || null;
+function rememberRecent(recentId, canvas) {
+  if (!tabletRecent || !recentId) return;
+  try {
+    const pending = canvas ? tabletRecent.remember(recentId, canvas) : Promise.resolve(false);
+    void Promise.resolve(pending)
+      .catch(() => {})
+      .then(() => tabletRecent.refresh())
+      .catch(() => {});
+  } catch {
+    // Vorschaubild oder Listenaktualisierung brechen Öffnen/Speichern nicht ab.
+  }
+}
+async function openRecentItem(item) {
+  if (busy || !item?.id) return;
+  let confirmedReplace = false;
+  if (item.kind !== 'cad' && project.nodes.length) {
+    confirmedReplace = await confirm(
+      'Projekt öffnen?',
+      'Dein aktueller Stand wird ersetzt, bleibt aber über Rückgängig erreichbar. Speichere eine Projektdatei, wenn du ihn dauerhaft behalten möchtest.',
+    );
+    if (!confirmedReplace) return;
+  }
+  let result;
+  try {
+    result = await bridge.recentOpen(item.id);
+  } catch (error) {
+    return {ok: false, error: error?.message || 'Datei konnte nicht geöffnet werden.'};
+  }
+  if (!result) return;
+  if (!result.ok) return result;
+  if (result.kind === 'cad') {
+    stopPlacement();
+    closeToolMenu();
+    try {
+      await (await getCadProjectDialog()).openImported(result);
+    } catch (error) {
+      if (result.format === 'fnpack' && result.sourceId) void bridge.fnpackRelease(result.sourceId).catch(() => {});
+      return {ok: false, error: error?.message || 'CAD-Projekt konnte nicht geöffnet werden.'};
+    }
+    return {ok: true};
+  }
+  if (result.kind === 'mini') {
+    if (project.nodes.length && !confirmedReplace) {
+      const ok = await confirm(
+        'Projekt öffnen?',
+        'Dein aktueller Stand wird ersetzt, bleibt aber über Rückgängig erreichbar. Speichere eine Projektdatei, wenn du ihn dauerhaft behalten möchtest.',
+      );
+      if (!ok) return;
+    }
+    if (busy) return;
+    const ok = await perform('Projekt öffnen', async () => {
+      const next = decodeProject(result.text);
+      await commit(next);
+      selection.clear();
+      updateUI();
+      viewport.fit();
+      rememberRecent(result.recentId, mainCanvas());
+    });
+    return ok ? {ok: true} : undefined;
+  }
+  return {ok: false, error: 'Unbekannte Dateiart.'};
+}
 let faceSketchButton;
 const pendingPcFaceSketches = [];
 let lastPcFaceDeliveryId, openingPcFaceSketch = false;
@@ -101,6 +214,7 @@ async function getCadProjectDialog() {
     },
     addTo3D: addCadToWorkplane,
     openAgent: android ? showAgent : undefined,
+    onRecent: android ? rememberRecent : undefined,
   });
   return cadProjectDialog;
 }
@@ -227,9 +341,39 @@ const viewport=createViewport($('viewport'),{
 });
 const themeToggle = $('theme-toggle');
 const appearanceKey = 'formnaro-mini-appearance';
+const tabletHintsKey = 'formnaro-tablet-hints-v1';
+let toolHints = null;
+let palettePointer = null;
+function readTabletHintsEnabled() {
+  try {
+    return localStorage.getItem(tabletHintsKey) !== 'off';
+  } catch {
+    return true;
+  }
+}
+function writeTabletHintsEnabled(enabled) {
+  try {
+    localStorage.setItem(tabletHintsKey, enabled ? 'on' : 'off');
+    if (!enabled) toolHints?.close();
+    return true;
+  } catch {
+    toast('Hinweiseinstellung konnte nicht gespeichert werden.', true);
+    return false;
+  }
+}
+function tabletHintsEnabled() {
+  if (palettePointer?.session || paletteSession?.dragging) return false;
+  return readTabletHintsEnabled();
+}
 function applyAppearance(dark) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  themeToggle.setAttribute('aria-pressed', String(dark));
+  if (android) {
+    themeToggle.removeAttribute('aria-pressed');
+    themeToggle.textContent = dark ? 'Hell' : 'Dunkel';
+    themeToggle.setAttribute('aria-label', dark ? 'Zu Hell wechseln' : 'Zu Dunkel wechseln');
+  } else {
+    themeToggle.setAttribute('aria-pressed', String(dark));
+  }
   viewport.setTheme(dark);
 }
 if (!android) {
@@ -238,10 +382,25 @@ if (!android) {
   applyAppearance(dark);
 } else {
   document.title = 'Formnaro CAD';
+  toolHints = installToolHints({hintFor: tabletToolHint, enabled: tabletHintsEnabled});
+  window.addEventListener('mini-back', event => {
+    if (!$('tool-hint')) return;
+    event.stopImmediatePropagation();
+    toolHints.close();
+  }, true);
   installTabletNumberPad();
+  const appInfo = $('app-info');
+  appInfo.hidden = false;
+  appInfo.onclick = async () => {
+    try {
+      const result = await bridge.showAppInfo();
+      if (!result.ok) throw Error(result.error);
+    } catch (error) {
+      toast('App-Info konnte nicht geöffnet werden: ' + error.message, true);
+    }
+  };
 }
-themeToggle.onclick = async () => {
-  const dark = themeToggle.getAttribute('aria-pressed') !== 'true';
+async function setAppearance(dark) {
   if (android) {
     themeToggle.disabled = true;
     try {
@@ -249,7 +408,7 @@ themeToggle.onclick = async () => {
       if (!result.ok) throw Error(result.error);
     } catch (error) {
       toast(error.message || 'Farbschema konnte nicht gespeichert werden.', true);
-      return;
+      return false;
     } finally {
       themeToggle.disabled = busy;
     }
@@ -257,13 +416,18 @@ themeToggle.onclick = async () => {
     try { localStorage.setItem(appearanceKey, dark ? 'dark' : 'light'); } catch {}
   }
   applyAppearance(dark);
+  return true;
+}
+themeToggle.onclick = () => {
+  const dark = themeToggle.getAttribute('aria-pressed') !== 'true';
+  void setAppearance(dark);
 };
 function toast(message,error=false){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').classList.toggle('error',error);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,error?9000:3500);}
 function selected(){return project.nodes.filter(n=>selection.has(n.id));}
 function editable(){const nodes=selected();if(!nodes.length)throw Error('Bitte zuerst ein Teil auswählen.');if(nodes.some(n=>n.locked))throw Error('Bitte gesperrte Teile zuerst über das Schloss freigeben.');return nodes;}
 function setBusy(value,label='Berechne …'){
   busy=value;$('busy-label').textContent=label;$('busy').hidden=!value;viewport.enabled(!value);
-  for(const e of document.querySelectorAll('button,input,select,textarea'))if(e.id!=='cancel'&&!e.closest('dialog,#ai-chat,#tablet-agent-chat,.cad-align-markers,.tablet-number-pad')&&e.disabled!==value)e.disabled=value;
+  for(const e of document.querySelectorAll('button,input,select,textarea'))if(e.id!=='cancel'&&!e.closest('dialog,#ai-chat,#tablet-agent-chat,.cad-align-markers,.tablet-number-pad,.tablet-layout-editbar')&&e.disabled!==value)e.disabled=value;
   if (!value) {
     updateUI();
     void showPendingPcFaceSketch();
@@ -273,10 +437,24 @@ function setBusy(value,label='Berechne …'){
 const tabletPanelToggles = new Map();
 let tabletSidebar = 'shapes';
 const expandedWorkplaneSources = new Set();
+function showToolMenu(id, button) {
+  openToolMenu(id, button);
+  const menu = $(id);
+  if (!android || !menu || menu.hidden) return;
+  const rect = button.getBoundingClientRect();
+  const width = menu.offsetWidth || 205;
+  const height = menu.offsetHeight || 0;
+  const left = Math.max(8, Math.min(rect.left, innerWidth - width - 8));
+  let top = rect.bottom + 5;
+  if (top + height > innerHeight - 8) top = Math.max(8, rect.top - height - 5);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+}
 function showTabletPanel(id, visible) {
+  closeToolMenu();
   document.documentElement.classList.toggle('hide-' + id, !visible);
-  $('tablet-' + id).setAttribute('aria-pressed', String(visible));
-  tabletPanelToggles.get(id).setExpanded(visible);
+  $('tablet-' + id)?.setAttribute('aria-pressed', String(visible));
+  tabletPanelToggles.get(id)?.setExpanded(visible);
   if (id === 'shapes') syncTabletSidebar();
 }
 function syncTabletSidebar() {
@@ -413,7 +591,6 @@ const iconPaths={
   heart:'<path d="M23 40 6 24C-7 9 14-4 23 11 32-4 53 9 40 24Z" fill="C"/>',
 };
 const DRAG_TYPE='application/x-formnaro-mini-shape';
-let palettePointer = null;
 let draggedTile = null;
 function formTile(name,icon,color){
   const button=document.createElement('button');
@@ -480,8 +657,9 @@ if(android){
 }
 function showPlacement(session,{click=false}={}){viewport.beginPlacement(session.node,session.data,{click,members:session.members});if(session.point)viewport.updatePlacement(session.point);}
 function beginPaletteDrag(key, prepare) {
+  toolHints?.close();
   stopPlacement();
-  const session = {key, point: null, dropped: false};
+  const session = {key, point: null, dropped: false, dragging: true};
   paletteSession = session;
   $('placement-hint').hidden = false;
   session.ready = Promise.resolve().then(prepare).then(payload => {
@@ -583,6 +761,7 @@ if (android) {
     if (!gesture || event.pointerId !== gesture.id) return;
     palettePointer = null;
     if (!gesture.session) return;
+    toolHints?.close();
     draggedTile = gesture.button;
     event.preventDefault();
     if (paletteSession !== gesture.session) return;
@@ -773,7 +952,7 @@ const actions={
   }),
   mirror:axis=>perform('Auswahl spiegeln',async()=>{const nodes=editable(),bounds=await request('bounds',nodes),mirrored=mirrorNodes(nodes,bounds,axis),next=structuredClone(project);next.nodes=next.nodes.map(n=>mirrored.find(m=>m.id===n.id)||n);await commit(next);}),
   visibility:show=>perform(show?'Alle Teile einblenden':'Auswahl ausblenden',async()=>{const next=structuredClone(project);for(const n of next.nodes)if(show||selection.has(n.id))n.hidden=!show;await commit(next);}),
-  measure:async()=>{let measured;const ok=await perform('Auswahl messen',async()=>{measured=combinedBounds(await request('bounds',selected()));});if(!ok)return;$('measurement').replaceChildren();for(const [i,axis]of ['X','Y','Z'].entries()){const label=document.createElement('dt'),value=document.createElement('dd');label.textContent=axis;value.textContent=measured.size[i].toLocaleString('de-DE',{maximumFractionDigits:3})+' mm';$('measurement').append(label,value);}openToolMenu('measure-menu',$('measure'));},
+  measure:async()=>{let measured;const ok=await perform('Auswahl messen',async()=>{measured=combinedBounds(await request('bounds',selected()));});if(!ok)return;$('measurement').replaceChildren();for(const [i,axis]of ['X','Y','Z'].entries()){const label=document.createElement('dt'),value=document.createElement('dd');label.textContent=axis;value.textContent=measured.size[i].toLocaleString('de-DE',{maximumFractionDigits:3})+' mm';$('measurement').append(label,value);}showToolMenu('measure-menu',$('measure'));},
   place:()=>{if(busy)return;try{const ns=editable();if(ns.length!==1||ns[0].hidden)throw Error('Bitte genau ein sichtbares Teil auswählen.');stopPlacement();viewport.beginPlacement(ns[0],geometry.get(ns[0].id).data,{existing:true,click:true});}catch(e){toast(e.message,true);}},
   selectAll:()=>{if(busy)return;stopPlacement();selection=new Set(project.nodes.filter(n=>!n.hidden).map(n=>n.id));updateUI();},
   add:type=>perform('Form erstellen',async()=>{const next=structuredClone(project),n=createNode(type,Number($('quality').value));next.nodes.push(n);selection=new Set([n.id]);await commit(next);}),
@@ -794,8 +973,8 @@ const actions={
   librarySave:({scope='selection',name,folder='',favorite=false})=>perform('In Bibliothek speichern',async()=>{const nodes=scope==='project'?project.nodes:selected();if(!nodes.length)throw Error('Bitte zuerst Teile markieren.');const item={...emptyProject(),name,nodes:cloneNodes(nodes)},text=encodeProject(item),image=viewport.thumbnail(nodes.map(n=>n.id)),result=await bridge.librarySave({text,image,name,folder,favorite});if(!result.ok)throw Error(result.error);toast('Mit Vorschaubild in der Bibliothek gespeichert.');ownShapes.invalidate();}),
   libraryLoad:(id,open=false)=>perform(open?'Bibliotheksteil öffnen':'Bibliotheksteil einfügen',async()=>{const result=await bridge.libraryLoad(id);if(!result.ok)throw Error(result.error);const saved=decodeProject(result.text);let next;if(open)next=saved;else{next=structuredClone(project);const copies=cloneNodes(saved.nodes);for(const n of copies){renewIds(n);n.pos[0]+=10;n.pos[1]+=10;}next.nodes.push(...copies);saved.nodes=copies;}await commit(next);selection=new Set(saved.nodes.map(n=>n.id));updateUI();viewport.fit();}),
   export:()=>perform('Auswahl als STL vorbereiten',async()=>{const nodes=selected().filter(n=>!n.hidden);if(!nodes.length)throw Error('Bitte zuerst die zu exportierenden Teile markieren.');if(!nodes.some(n=>n.solid))throw Error('Bitte mindestens einen sichtbaren Körper markieren.');const buffer=await request('export',nodes),name=nodes.length===1?nodes[0].name:project.name+' Auswahl',result=await bridge.saveExport(name,buffer);if(result.ok)toast('Auswahl als STL gespeichert · Maßeinheit Millimeter');else if(result.error)throw Error(result.error);}),
-  save:()=>perform('Projekt speichern',async()=>{const result=await bridge.saveProject(project.name,encodeProject(project));if(result.ok){await flushSave();toast('Mini-Projekt gespeichert.');}else if(result.error)throw Error(result.error);}),
-  open:()=>perform('Projekt öffnen',async()=>{const result=await bridge.openProject();if(result.error)throw Error(result.error);if(!result.ok)return;const next=decodeProject(result.text);await commit(next);selection.clear();viewport.fit();}),
+  save:()=>perform('Projekt speichern',async()=>{const result=await bridge.saveProject(project.name,encodeProject(project));if(result.ok){await flushSave();if(android&&result.recentId){viewport.draw();rememberRecent(result.recentId,mainCanvas());}toast('Mini-Projekt gespeichert.');}else if(result.error)throw Error(result.error);}),
+  open:()=>perform('Projekt öffnen',async()=>{const result=await bridge.openProject();if(result.error)throw Error(result.error);if(!result.ok)return;const next=decodeProject(result.text);await commit(next);selection.clear();if(android&&result.recentId)updateUI();viewport.fit();if(android&&result.recentId)rememberRecent(result.recentId,mainCanvas());}),
   new:async()=>{if(busy)return;if(project.nodes.length&&!await confirm('Neues Projekt beginnen?','Dein aktueller Stand bleibt über Rückgängig erreichbar. Speichere eine Projektdatei, wenn du ihn dauerhaft behalten möchtest.'))return;return perform('Neues Projekt',async()=>{await commit(emptyProject());selection.clear();viewport.fit();});},
   repair:()=>perform('Netz automatisch prüfen und reparieren',async()=>{const nodes=editable();if(nodes.some(n=>n.hidden))throw Error('Sichtbare Teile auswählen.');const next=structuredClone(project);let count=0,unresolved=0;for(const node of nodes){const fixed=await request('repair',node);if(fixed.status==='unresolved')unresolved++;if(fixed.status==='repaired'){next.nodes[next.nodes.findIndex(n=>n.id===node.id)]=fixed.node;count++;}}if(count)await commit(next);toast(count?`${count} Teile automatisch repariert. Rückgängig ist möglich.`:unresolved?'Offene oder mehrdeutige Stellen bleiben erhalten; keine sichere weitere Grundbereinigung.':'Auswahl bereits geschlossen; keine Reparatur erforderlich.');}),
   import:()=>perform('Datei prüfen und laden',async()=>{
@@ -824,17 +1003,19 @@ const actions={
     viewport.fit();
     toast(node.mesh?'STL-Netz geladen. Importbericht in den Objektnotizen.':'CAD-Körper geladen.');
   }),
-  demo:()=>perform('Lochplatte erstellen',async()=>{
-    const next=structuredClone(project),plate=createNode('roundbox');plate.size=[60,40,6];plate.pos=[0,0,3];plate.params.edgeSize=4;
-    const nodes=[plate];for(const x of [-21,21])for(const y of [-11,11]){const hole=createNode('cylinder');hole.size=[5,5,10];hole.pos=[x,y,3];hole.solid=false;nodes.push(hole);}
-    const group=await request('group',{nodes});group.name='Lochplatte';next.nodes.push(group);selection=new Set([group.id]);await commit(next);viewport.fit();
+  ...(android?{}:{
+    demo:()=>perform('Lochplatte erstellen',async()=>{
+      const next=structuredClone(project),plate=createNode('roundbox');plate.size=[60,40,6];plate.pos=[0,0,3];plate.params.edgeSize=4;
+      const nodes=[plate];for(const x of [-21,21])for(const y of [-11,11]){const hole=createNode('cylinder');hole.size=[5,5,10];hole.pos=[x,y,3];hole.solid=false;nodes.push(hole);}
+      const group=await request('group',{nodes});group.name='Lochplatte';next.nodes.push(group);selection=new Set([group.id]);await commit(next);viewport.fit();
+    }),
   }),
 };
-for(const id of ['new','open','save','undo','redo','copy','paste','delete','duplicate','ungroup','drop','export','import','demo','measure'])$(id).onclick=()=>actions[id]();
-for(const [id,menu]of [['visibility-tool','visibility-menu'],['align-options','align-menu'],['mirror-tool','mirror-menu']])$(id).onclick=()=>openToolMenu(menu,$(id));
+for(const id of ['new','open','save','undo','redo','copy','paste','delete','duplicate','ungroup','drop','export','import',...(android?[]:['demo']),'measure'])$(id).onclick=()=>actions[id]();
+for(const [id,menu]of [['visibility-tool','visibility-menu'],['align-options','align-menu'],['mirror-tool','mirror-menu']])$(id).onclick=()=>showToolMenu(menu,$(id));
 $('align-tool').onclick=()=>{
   if($('align-tool').disabled)return;
-  if(!android){openToolMenu('align-menu',$('align-tool'));return;}
+  if(!android){showToolMenu('align-menu',$('align-tool'));return;}
   stopPlacement();alignmentActive=!alignmentActive;updateAlignment();
 };
 if(android){
@@ -926,7 +1107,11 @@ async function boot(){
   setBusy(true,'Mini wird bereit …');
   try{
     const restored=await bridge.restore();
-    if(android)applyAppearance(restored.darkAppearance === true);
+    if (android) {
+      applyAppearance(restored.darkAppearance === true);
+      tabletAgentEnabled = restored.pcAgentChatEnabled === true;
+      aiButton.hidden = false;
+    }
     if(restored.settings?.quality)$('quality').value=restored.settings.quality;if(restored.settings?.snap!==undefined)$('snap').value=String(restored.settings.snap);if(restored.settings?.surfaceAlign!==undefined)$('surface-align').checked=restored.settings.surfaceAlign;viewport.snap(Number($('snap').value));
     if(restored.text){const next=decodeProject(restored.text);geometry=await prepare(next);project=next;viewport.sync(project.nodes,new Map([...geometry].map(([id,v])=>[id,v.data])));$('save-state').textContent='Letzten Mini-Stand wiederhergestellt';viewport.fit();}
     if(restored.error)toast(restored.error,true);
@@ -944,6 +1129,8 @@ async function boot(){
   }
 }
 if(android){
+  const settingsButton = $('settings-open');
+  settingsButton.hidden = false;
   const controls=document.createElement('div');controls.className='tablet-controls';controls.setAttribute('aria-label','Tablet-Bedienung');
   for(const [id,label,pressed]of [['shapes','Formen',true],['tree','Baugruppenbaum',false],['joints','Gelenke',false],['properties','Eigenschaften',false],['view','Ansicht drehen',false],['multi','Mehrfachauswahl',false]]){const b=document.createElement('button');b.id='tablet-'+id;b.textContent=label;b.setAttribute('aria-pressed',String(pressed));controls.append(b);}
   const sketchButton=document.createElement('button');
@@ -962,6 +1149,7 @@ if(android){
     finally{notebookButton.disabled=false;}
   };
   const chooseTemplate = document.createElement('select');
+  chooseTemplate.id = 'tablet-templates';
   chooseTemplate.setAttribute('aria-label', 'CAD-Vorlagen');
   chooseTemplate.add(new Option('CAD-Vorlagen …', ''));
   for (const [key, name] of Object.entries(templates)) chooseTemplate.add(new Option(name,key));
@@ -1124,9 +1312,168 @@ if(android){
   syncViewMode();
   $('tablet-view').onclick=()=>{stopPlacement();touchMode=touchMode==='edit'?'view':'edit';syncViewMode();updateUI();};
   $('tablet-multi').onclick=()=>{stopPlacement();multiSelect=!multiSelect;$('tablet-multi').setAttribute('aria-pressed',String(multiSelect));updateUI();};
-  document.querySelector('.local-note').textContent='Offline · Projekte und Bibliothek auf diesem Gerät';
-  document.querySelector('#welcome p').textContent='Wähle links eine CAD- oder Netzform.';
-  window.addEventListener('mini-background',()=>{stopPlacement();void flushSave();});
+  document.querySelector('.local-note').textContent='Offline (außer KI) · Projekte und Bibliothek auf diesem Gerät';
+  document.querySelector('#welcome p').textContent='Wähle eine CAD- oder Netzform.';
+  tabletRecent = createTabletRecent({
+    document,
+    bridge,
+    openItem: openRecentItem,
+    toast: message => toast(message, true),
+  });
+  void tabletRecent.mount($('welcome')).catch(() => {});
+  const tabletLayout = createTabletLayout({document, storage: createTabletStorage(), toast});
+  function mountGeneralSettings(root) {
+    const wrap = document.createElement('section');
+    wrap.className = 'tablet-settings-section';
+    const heading = document.createElement('h3');
+    heading.textContent = 'Allgemein';
+
+    const darkLabel = document.createElement('label');
+    darkLabel.className = 'tablet-settings-check';
+    const darkInput = document.createElement('input');
+    darkInput.type = 'checkbox';
+    darkInput.checked = document.documentElement.dataset.theme === 'dark';
+    darkInput.onchange = async () => {
+      darkInput.disabled = true;
+      const ok = await setAppearance(darkInput.checked);
+      if (!ok) darkInput.checked = document.documentElement.dataset.theme === 'dark';
+      darkInput.disabled = false;
+    };
+    const darkText = document.createElement('span');
+    darkText.textContent = 'Dunkelmodus';
+    darkLabel.append(darkInput, darkText);
+
+    const snapLabel = document.createElement('label');
+    snapLabel.className = 'tablet-settings-field';
+    const snapTitle = document.createElement('span');
+    snapTitle.textContent = 'Raster';
+    const snapSelect = document.createElement('select');
+    for (const option of $('snap').options) snapSelect.add(new Option(option.textContent, option.value));
+    snapSelect.value = $('snap').value;
+    snapSelect.onchange = () => {
+      $('snap').value = snapSelect.value;
+      viewport.snap(Number($('snap').value));
+      saveSettings();
+    };
+    snapLabel.append(snapTitle, snapSelect);
+
+    const alignLabel = document.createElement('label');
+    alignLabel.className = 'tablet-settings-check';
+    const alignInput = document.createElement('input');
+    alignInput.type = 'checkbox';
+    alignInput.checked = $('surface-align').checked;
+    alignInput.onchange = () => {
+      $('surface-align').checked = alignInput.checked;
+      saveSettings();
+    };
+    const alignText = document.createElement('span');
+    alignText.textContent = 'An Fläche ausrichten';
+    alignLabel.append(alignInput, alignText);
+
+    const qualityLabel = document.createElement('label');
+    qualityLabel.className = 'tablet-settings-field';
+    const qualityTitle = document.createElement('span');
+    qualityTitle.textContent = 'Neue Rundungen';
+    const qualitySelect = document.createElement('select');
+    for (const option of $('quality').options) qualitySelect.add(new Option(option.textContent, option.value));
+    qualitySelect.value = $('quality').value;
+    qualitySelect.onchange = () => {
+      $('quality').value = qualitySelect.value;
+      saveSettings();
+    };
+    qualityLabel.append(qualityTitle, qualitySelect);
+    const qualityNote = document.createElement('p');
+    qualityNote.className = 'tablet-settings-note';
+    qualityNote.textContent = 'Gilt für neue Formen. Bestehende Teile behalten ihre Qualität.';
+
+    const gesturesOpen = document.createElement('button');
+    gesturesOpen.type = 'button';
+    gesturesOpen.setAttribute('aria-haspopup', 'dialog');
+    gesturesOpen.textContent = 'Gesten einrichten …';
+    gesturesOpen.onclick = () => {
+      stopPlacement();
+      tabletGestures.open();
+    };
+
+    wrap.append(heading, darkLabel, snapLabel, alignLabel, qualityLabel, qualityNote, gesturesOpen);
+    root.append(wrap);
+    return () => wrap.remove();
+  }
+  function mountHintSettings(root) {
+    const wrap = document.createElement('section');
+    wrap.className = 'tablet-settings-section';
+    const heading = document.createElement('h3');
+    heading.textContent = 'Bedienhinweise';
+    const note = document.createElement('p');
+    note.className = 'tablet-settings-note';
+    note.textContent = 'Halte ein Werkzeug kurz gedrückt, um eine kurze Erklärung zu sehen.';
+    const label = document.createElement('label');
+    label.className = 'tablet-settings-check';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = readTabletHintsEnabled();
+    input.onchange = () => {
+      if (!writeTabletHintsEnabled(input.checked)) {
+        input.checked = readTabletHintsEnabled();
+      }
+    };
+    const text = document.createElement('span');
+    text.textContent = 'Hinweise beim Halten anzeigen';
+    label.append(input, text);
+    wrap.append(heading, note, label);
+    root.append(wrap);
+    return () => wrap.remove();
+  }
+  const sections = [
+    {id: 'general', title: 'Allgemein', mount: mountGeneralSettings},
+    {
+      id: 'layout',
+      title: 'Layout',
+      mount(root) {
+        const dispose = tabletLayout.mountSettings(root);
+        const onStart = event => {
+          if (!event.target?.closest?.('.tablet-layout-start')) return;
+          event.stopPropagation();
+          tabletSettings.close();
+          closeToolMenu();
+          tabletLayout.startEditing();
+        };
+        root.addEventListener('click', onStart, true);
+        return () => {
+          root.removeEventListener('click', onStart, true);
+          dispose();
+        };
+      },
+    },
+    {
+      id: 'ai',
+      title: 'KI',
+      mount(root) {
+        const dispose = mountTabletAiSettings(root, {
+          bridge,
+          desktop: getTabletAiDesktop(),
+          toast,
+        });
+        return () => {
+          dispose();
+          void tabletAgent?.refreshLocal?.({refreshModels: true});
+        };
+      },
+    },
+    {id: 'hints', title: 'Bedienhinweise', mount: mountHintSettings},
+  ];
+  tabletSettings = createTabletSettings({document, sections});
+  settingsButton.onclick = () => {
+    if (busy) return;
+    stopPlacement();
+    closeToolMenu();
+    tabletSettings.open();
+  };
+  tabletLayout.apply();
+  window.addEventListener('resize', () => {
+    if (!document.documentElement.classList.contains('tablet-layout-editing')) tabletLayout.apply();
+  });
+  window.addEventListener('mini-background',()=>{stopPlacement();toolHints?.close();void flushSave();});
   window.addEventListener('mini-shared-sketch-photo', () => {
     sharedPhotoNotified = true;
     void showSharedSketchPhoto();
@@ -1144,12 +1491,27 @@ if(android){
     }
   });
   window.addEventListener('mini-back',async()=>{
-    const dialog=document.querySelector('.gesture-dialog[open],#modal[open]')??document.querySelector('dialog[open]');
+    if (document.documentElement.classList.contains('tablet-layout-editing')) {
+      tabletLayout.stopEditing();
+      return;
+    }
+    const dialog=document.querySelector('.gesture-dialog[open]')
+      ??document.querySelector('#tablet-settings[open]')
+      ??document.querySelector('#modal[open]')
+      ??document.querySelector('dialog[open]');
     if (tabletAgent?.closeIn(dialog)) return;
     if(dialog){
+      if (dialog.id === 'tablet-settings') {
+        tabletSettings.close();
+        return;
+      }
       if(busy||tabletSketch?.cancelPhotoPicking(dialog))return;
       dialog.dispatchEvent(new Event('cancel',{cancelable:true}));
       if(dialog.open)dialog.close();
+      return;
+    }
+    if (tabletSettings.isOpen()) {
+      tabletSettings.close();
       return;
     }
     if(viewport.interacting()){stopPlacement();return;}

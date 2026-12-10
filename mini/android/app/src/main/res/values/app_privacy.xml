@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_privacy_title">Datenschutz für Formnaro CAD auf Android</string>
+    <string name="app_privacy_body">Verantwortlich und Kontakt: Andreas Klisch, kontakt@formnaro.de.\n\n
+Grundfunktionen: Formnaro CAD benötigt kein Formnaro-Konto. Die App speichert Arbeitsstände, Projekte, Skizzenentwürfe und Einstellungen auf dem Tablet oder an einem von dir gewählten Speicherort. Sie liest von dir ausgewählte Dateien und Fotos für den Import.\n\n
+Optionale PC-Verbindung: Wenn du die App mit Formnaro für Windows koppelst, tauschen Tablet und der ausgewählte PC Verbindungsdaten sowie die von dir gesendeten Modelle, Skizzen oder Nachrichten aus. Die Verbindung ist TLS-verschlüsselt. Beim QR-Scan wird die Kamera zum Lesen des Kopplungscodes verwendet. Wenn du eine KI-Anfrage über den gekoppelten PC stellst, verarbeitet dieser die Anfrage. Je nach PC-Konfiguration verarbeitet sie auch der von dir gewählte KI-Anbieter.\n\n
+Externe Links: Wenn du Windows, GitHub, Google Play oder PayPal öffnest, verarbeitet der aufgerufene Dienst deine Daten nach seinen eigenen Datenschutzhinweisen. Ein freiwilliger Beitrag schaltet keine Inhalte oder Funktionen frei.\n\n
+Löschen: In der App gespeicherte Daten kannst du in den Android-App-Einstellungen löschen. Exportierte Dateien sowie an einen PC oder einen externen Dienst übertragene Daten werden dort separat verwaltet und gelöscht.</string>
+</resources>

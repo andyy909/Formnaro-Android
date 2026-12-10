@@ -1,0 +1,44 @@
+.tablet-finger-crosshair {
+  pointer-events: none;
+}
+
+.tablet-finger-crosshair line {
+  stroke: #d58b25;
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.tablet-finger-crosshair circle {
+  fill: #fff;
+  fill-opacity: .3;
+  stroke: #ffc358;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.tablet-finger-crosshair .tablet-finger-snap-label {
+  fill: var(--text, #213d4d);
+  stroke: var(--panel, #f4fafc);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+[data-theme="dark"] .tablet-finger-crosshair line {
+  stroke: #ffd27a;
+}
+
+[data-theme="dark"] .tablet-finger-crosshair circle {
+  fill: #16232c;
+  fill-opacity: .45;
+  stroke: #ffd27a;
+}
+
+[data-theme="dark"] .tablet-finger-crosshair .tablet-finger-snap-label {
+  fill: #eaf4fb;
+  stroke: #16232c;
+}

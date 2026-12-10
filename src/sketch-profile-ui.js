@@ -7,6 +7,7 @@ import {
   profileFromLegacy,
   profilePrimitive,
   appendProfileLoop,
+  profileSlot,
   closeProfileGap,
   profileGaps,
   resolveSketchProfile,
@@ -335,6 +336,10 @@ export function installSketchProfileUI({ s, board, svg, fields, changed, message
       if (shape.type === 'line') {
         const [line] = profilePrimitive('line', shape.start, shape.end);
         appendChain(line);
+      } else if (shape.type === 'slot') {
+        const entities = profileSlot(shape.start, shape.end, shape.radius);
+        s.sketch = appendProfileLoop(s.sketch, entities, $('sketch-profile-role').value);
+        activeId = entities[0].id;
       } else {
         const circle = {
           id: profileId('circle'),

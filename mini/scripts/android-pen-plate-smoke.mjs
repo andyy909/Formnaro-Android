@@ -280,7 +280,11 @@ async function run() {
   assert.ok(canvasSize[0] > 0.97 && canvasSize[1] > 0.82, JSON.stringify(canvasSize));
   await tap('#tablet-sketch-panel-toggle');
   await until('!document.querySelector("#tablet-sketch-panel").hidden');
-  await tap('#sketch-profile-enable');
+  if (await js(selector('#sketch-profile-controls') + '.hidden')) {
+    await tap('#sketch-profile-enable');
+  }
+  await until('!document.querySelector("#sketch-profile-controls").hidden');
+  await poll(async () => (await sketch())?.kind === 'profile', 'saved profile sketch');
   await tap('#tablet-sketch-panel-toggle');
   await until('document.querySelector("#tablet-sketch-panel").hidden');
   checks.push('Full-screen sketch canvas with collapsible properties and visible toolbar');

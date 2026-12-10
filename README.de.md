@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk"><img src="https://img.shields.io/badge/Android_APK_laden-0.6.0--r2-C8892B?style=for-the-badge&logo=android&logoColor=white&labelColor=1D2329" alt="Formnaro CAD 0.6.0-r2 für Android herunterladen"></a>
+  <a href="https://github.com/andyy909/Formnaro-Android/releases/download/v0.7.0/Formnaro-CAD-0.7.0-GitHub.apk"><img src="https://img.shields.io/badge/Android_APK_laden-0.7.0-C8892B?style=for-the-badge&logo=android&logoColor=white&labelColor=1D2329" alt="Formnaro CAD 0.7.0 für Android herunterladen"></a>
   <a href="https://github.com/andyy909/Formnaro-cad/blob/main/README.de.md"><img src="https://img.shields.io/badge/Formnaro_f%C3%BCr-Windows-2F5D8C?style=for-the-badge&logo=windows&logoColor=white&labelColor=1D2329" alt="Formnaro für Windows"></a>
 </p>
 
@@ -21,7 +21,7 @@
   <a href="#download">Download</a> ·
   <a href="#vom-pc-ans-tablet-und-zurück">Tablet und PC</a> ·
   <a href="#was-du-auf-dem-tablet-machen-kannst">Funktionen</a> ·
-  <a href="https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2">Release-Hinweise</a> ·
+  <a href="https://github.com/andyy909/Formnaro-Android/releases/tag/v0.7.0">Release-Hinweise</a> ·
   <a href="BUILD.md">Build-Anleitung</a> ·
   <a href="README.md">English</a>
 </p>
@@ -40,16 +40,18 @@ Formnaro CAD wird direkt über die **APK** installiert. Du brauchst kein Konto u
 
 | Ausgabe | Schwerpunkte | Download |
 | --- | --- | --- |
+| **0.7.0** · aktuell | S-Pen-Langlöcher, Maßanzeige, direkte Tablet-KI und gemeinsamer Windows-Agentenchat | **[APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.7.0/Formnaro-CAD-0.7.0-GitHub.apk)** (≈ 19 MB) · [Release-Hinweise](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.7.0) · [SHA-256](https://github.com/andyy909/Formnaro-Android/releases/download/v0.7.0/SHA256SUMS.txt) |
 | **0.6.0-r2** · bisheriger Signaturschlüssel | Bearbeitbare SVG-, ASCII-DXF- und OCAD-Skizzen, kalibrierte PDF-Vorlage, 3D-Übernahme | **[APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk)** (≈ 19 MB) · [Release-Hinweise](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2) · [SHA-256](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/SHA256SUMS.txt) |
-| **0.6.0-r4** · neuer Signaturschlüssel | Agentenchat mit Formnaro für Windows; Dunkelmodus bei Neuinstallation | [Versionshinweise und Download](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r4) |
+| **0.6.0-r4** · Archiv | Erste Ausgabe mit dem aktuellen Signaturschlüssel | [Release](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r4) |
 
-**Android-Update:** 0.6.0-r2 bleibt der direkte Updatepfad für Installationen mit dem bisherigen Signaturschlüssel. 0.6.0-r4 ist die neuere Ausgabe mit einem anderen Schlüssel. Für den Umstieg von r2 sehen die [Versionshinweise](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r4) ab Android 13 eine separate Brücken-APK vor; die reguläre r4-APK ist nicht diese Brücke.
+**Android-Update:** 0.7.0 lässt sich über die GitHub-APK 0.6.0-r4 installieren. Beim bisherigen Signaturschlüssel von 0.6.0-r2 ist vor einem Schlüsselwechsel eine separate Migration nötig. Lass bei einem Signaturkonflikt die vorhandene App mit ihren lokalen Projekten installiert.
 
 <details>
 <summary><b>Quellarchive</b></summary>
 
 | Version | App | CAD-Kern | Hinweise |
 | --- | --- | --- | --- |
+| **0.7.0** | [App-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.7.0/Formnaro-CAD-0.7.0-App-Quellen.zip) | [Kernel-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.7.0/Formnaro-CAD-0.7.0-Kernel-Quellen.zip) | [Drittanbieterhinweise](https://github.com/andyy909/Formnaro-Android/releases/download/v0.7.0/Formnaro-CAD-0.7.0-Drittanbieterhinweise.zip) · [Lizenzen und Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.7.0/Formnaro-CAD-0.7.0-Lizenzen-und-Quellen.md) |
 | **0.6.0-r2** | [App-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-App-Quellen.zip) | [Kernel-Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-Kernel-Quellen.zip) | [Drittanbieterhinweise](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-Drittanbieterhinweise.zip) · [Lizenzen und Quellen](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2-Lizenzen-und-Quellen.md) |
 
 </details>
@@ -100,18 +102,18 @@ https://github.com/user-attachments/assets/3fb093eb-c19e-467c-a625-5c32e08ec2ca
 
 | | |
 | --- | --- |
-| **Öffentliche Versionen** | 0.6.0-r2 (bisheriger Signaturschlüssel) · 0.6.0-r4 (neuer Signaturschlüssel) |
+| **Aktuelle GitHub-Version** | 0.7.0 (Versionscode 70) |
 | **Voraussetzungen** | Android 10+, Android System WebView ab Chromium 113, WebGL 2 |
 | **Internet** | Zum Modellieren nicht nötig; die Kopplung nutzt dein lokales Netz |
 | **Preis** | Kostenlos; Formnaros eigener Code steht unter MIT |
 | **Grenze** | OCAD-Export bis 50 MiB |
-| **Geprüft** | Kaltstarts und Projekterhalt auf einem Galaxy Tab S7+; Start, OCAD-Import und Zeichnungsberechnung im Emulator mit WebView 113 |
+| **Auf Galaxy Tab S7+ geprüft** | S-Pen-Langlocherkennung, Maßanzeige sowie Speichern und Wiederöffnen einer OCAD-Skizze im Testbuild. Die GitHub-APK verwendet dieselben Webdateien. |
 
 Die [Dokumentation zu 0.4.0](https://github.com/andyy909/Formnaro-Android/tree/v0.4.0#verified-compatibility) beschreibt die frühere Kompatibilitätsprüfung mit Windows.
 
 ## Schnellstart
 
-1. Lade die [0.6.0-r2 APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.6.0-r2/Formnaro-CAD-0.6.0-r2.apk) auf dein Tablet.
+1. Lade die [0.7.0 APK](https://github.com/andyy909/Formnaro-Android/releases/download/v0.7.0/Formnaro-CAD-0.7.0-GitHub.apk) auf dein Tablet.
 2. Öffne sie aus deinen Downloads und erlaube der verwendeten App bei Bedarf die Installation aus dieser Quelle.
 3. Starte Formnaro CAD und platziere eine Form oder öffne ein Projekt.
 
@@ -124,7 +126,7 @@ Die [Dokumentation zu 0.4.0](https://github.com/andyy909/Formnaro-Android/tree/v
 
 Fehler gefunden oder eine Idee? Eröffne ein [Issue](https://github.com/andyy909/Formnaro-Android/issues/new) und nenne App-Version, Gerät, Android-Version und die Schritte zum Nachstellen. Bei Problemen mit der Kopplung hilft auch die Windows-Version.
 
-Die [Build-Anleitung](BUILD.md) erklärt den Bau aus dem Quellcode. Formnaros eigener Code steht unter **[MIT](LICENSE.txt)**. Drittanbieterkomponenten behalten ihre eigenen Lizenzen, zu finden bei den [Release-Dateien](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.6.0-r2).
+Die [Build-Anleitung](BUILD.md) erklärt den Bau aus dem Quellcode. Formnaros eigener Code steht unter **[MIT](LICENSE.txt)**. Drittanbieterkomponenten behalten ihre eigenen Lizenzen, zu finden bei den [Release-Dateien](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.7.0).
 
 <sub>Das App-Symbol basiert auf dem von Google veröffentlichten Android-Roboter unter <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. <a href="https://developer.android.com/distribute/marketing-tools/brand-guidelines#android-robot">Namensnennung</a>.</sub>
 

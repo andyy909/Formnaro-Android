@@ -82,7 +82,7 @@ function checkedIndex(raw, blockSize) {
   return {project,blocks};
 }
 
-export async function openTabletFnpack(bridge,{sourceId,size,name}) {
+export async function openTabletFnpack(bridge,{sourceId,size,name,recentId}) {
   try {
     ask(Number.isSafeInteger(size) && size>headerLength && size<=maxPackage,'Ungültige Geometriepaketgröße.');
     const header = await readRange(bridge,sourceId,0,headerLength);
@@ -100,13 +100,13 @@ export async function openTabletFnpack(bridge,{sourceId,size,name}) {
       return readRange(bridge,sourceId,base+block.offset,block.bytes);
     }});
     const hydrated = materializedFnpackProject(await resolver.hydrate(project));
-    return {name,text:serializeTabletCadModel(hydrated),project:hydrated};
+    return {name,text:serializeTabletCadModel(hydrated),project:hydrated,...(recentId ? {recentId} : {})};
   } finally {
     await bridge.fnpackRelease(sourceId);
   }
 }
 
-export async function saveTabletFnpack(bridge,name,text,store = sourceId => bridge.saveCadFnpack(name,sourceId)) {
+export async function saveTabletFnpack(bridge,name,text,store = sourceId => bridge.saveCadFnpack(name,sourceId),onResult) {
   ask(encoder.encode(text).length<=tabletWorkingProjectBytes,'Die Geometrie passt nicht in den 96-MiB-Arbeitsstand dieses Tablets.');
   const {project,blocks} = encodeFnpackProject(parseTabletCadModel(text));
   const refs = geometryRefs(project);
@@ -137,6 +137,7 @@ export async function saveTabletFnpack(bridge,name,text,store = sourceId => brid
     }
     const result = await store(sourceId);
     if (result.error) throw Error(result.error);
+    if (result.ok) onResult?.(result);
     return result.ok;
   } finally {
     await bridge.fnpackRelease(sourceId);
