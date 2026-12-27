@@ -171,7 +171,7 @@
     "prettier": "3.10.1",
     "replicad-opencascadejs": "1.1.0",
     "rolldown": "1.2.13",
-    "vite": "8.3.4"
+    "vite": "8.3.7"
   },
   "diagnosticEdition": false
 }
