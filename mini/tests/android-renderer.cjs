@@ -56,6 +56,11 @@ async function run() {
     window = new BrowserWindow({show: false, width: 1280, height: 800, webPreferences: {backgroundThrottling: false}});
     const {port} = server.httpServer.address();
     await window.loadURL('http://127.0.0.1:' + port + page);
+    // A hosted Windows desktop may clamp the hidden window to phone layout.
+    // The toolbar drag tests require the full tablet grid.
+    const protocol = window.webContents.debugger;
+    protocol.attach();
+    await protocol.sendCommand('Emulation.setDeviceMetricsOverride', {width: 1280, height: 744, deviceScaleFactor: 1, mobile: false});
     const results = await window.webContents.executeJavaScript(
       `(async () => {
         const {runSketchTests} = await import('/mini/tests/tablet-sketch-browser.js');
@@ -68,8 +73,6 @@ async function run() {
     results.push(...await window.webContents.executeJavaScript(
       "import('/mini/tests/tablet-hidden-edges-browser.js').then(m => m.checkHiddenEdges())",
     ));
-    const protocol = window.webContents.debugger;
-    protocol.attach();
     for (const [width, height] of [[1318, 752], [1280, 744], [900, 700], [900, 440], [390, 820]]) {
       await window.loadURL('http://127.0.0.1:' + port + page);
       await protocol.sendCommand('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
