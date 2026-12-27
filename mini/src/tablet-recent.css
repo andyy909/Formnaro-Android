@@ -13,6 +13,40 @@
   display: none;
 }
 
+.tablet-examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px auto;
+  max-width: 100%;
+}
+.android .tablet-examples button {
+  flex: 1 1 164px;
+  min-height: 54px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: normal;
+  pointer-events: auto;
+  color: #155871;
+  border: 1px solid #93becb;
+  background: #edf9fc;
+  border-radius: 9px;
+}
+.tablet-examples small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+[data-theme="dark"] .tablet-examples button {
+  background: #193744;
+  color: #c3ecf7;
+  border-color: #427688;
+}
+.android .welcome .tablet-examples { width: min(390px, 60vw); }
+
 .tablet-recent-list {
   display: flex;
   flex-wrap: wrap;

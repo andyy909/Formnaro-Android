@@ -1,4 +1,4 @@
-const SECTION_ORDER = ['general', 'layout', 'ai', 'hints'];
+const SECTION_ORDER = ['general', 'layout', 'sketch-layout', 'ai', 'hints'];
 
 function orderedSections(sections) {
   const list = Array.isArray(sections) ? sections : [];

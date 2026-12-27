@@ -10,6 +10,8 @@
 .cad-align-markers svg { position: absolute; width: 100%; height: 100%; }
 .cad-align-markers path { fill: none; stroke: currentColor; stroke-width: 1.3; }
 .cad-align-markers .cad-align-box { stroke-dasharray: 4 4; opacity: .5; }
+.cad-align-markers .cad-align-rail { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cad-align-markers .cad-align-leader { opacity: .45; }
 .cad-align-marker {
   position: absolute;
   transform: translate(-50%, -50%);

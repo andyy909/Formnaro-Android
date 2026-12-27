@@ -8,7 +8,7 @@ import {readFile} from 'node:fs/promises';
 import {register} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {ATTACHED_SKETCH_PROJECT_VERSION, createCadProject, parseCadProject, serializeCadProject} from '../../src/cad-project.js';
-import {defaultCadSketch} from '../../src/cad-sketch.js';
+import {defaultCadSketch, resolveCadSketch} from '../../src/cad-sketch.js';
 import {createCadService} from '../../src/cad-service.js';
 import {createCadFinishNative} from '../../src/cad-finish-native.js';
 import {cadEditableDrillFeatures} from '../../src/cad-drill-source-data.js';
@@ -23,7 +23,7 @@ import {templateSketch} from '../src/cad-tablet-templates.js';
 import {answerThicknessQuestion, axisFromThicknessQuestion,drillChangeFromQuestion} from '../src/tablet-cad-measure.js';
 import {planTabletDrillBatch,verifyTabletDrillBatch} from '../src/tablet-cad-drill-batch.js';
 import {tabletCadDrawing} from '../src/tablet-cad-drawing.js';
-import {DoubleSide, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector2, Vector3} from 'three';
+import {DoubleSide, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector2, Vector3} from 'three';
 import {cadDisplayGeometry, cadFaceGroupAtTriangle, cadVisibleRayHit} from '../../src/cad-renderer-geometry.js';
 import {tabletCadDisplayQualities} from '../src/tablet-cad-display-quality.js';
 import {pickTabletCadEdge} from '../src/tablet-cad-topology-picking.js';
@@ -1195,6 +1195,69 @@ test('native topology rejects stale projects, invisible bodies and mismatched fa
   assert.deepEqual(await ok('project.state'), started);
 });
 
+test('photo face returns the selected planar contour in world millimetres without changing the model', async () => {
+  const created = await ok('solids.create', {bodies: [
+    {id: 'box', recipe: {type: 'box', size: [30,20,10]}},
+    {id: 'cylinder', recipe: {type: 'cylinder', size: [12,12,8]}, transform: translation(60,0,0)},
+    {id: 'stretched', recipe: {type: 'cylinder', size: [12,12,8]}, transform: translation(90,0,0)},
+    {id: 'hidden', recipe: {type: 'box', size: [4,4,4]}},
+  ]});
+  const placement = [0,2,0,0, 1,0.5,0,0, 0,0,1.5,0, 6,8,1,1];
+  const text = projectWith(created.text, project => {
+    project.nodes[0].transform = placement;
+    project.nodes[2].transform[0] = 2;
+    project.nodes[3].hidden = true;
+  });
+  const started = await ok('project.load', {text});
+  const {revision} = started;
+  const {meshes} = await ok('project.view', {revision});
+  async function pick(id, from, direction) {
+    const record = meshes.find(entry => entry.id === id);
+    const mesh = new Mesh(cadDisplayGeometry(record.mesh), new MeshBasicMaterial({side: DoubleSide}));
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.fromArray(record.transform);
+    mesh.updateMatrixWorld(true);
+    try {
+      const hit = cadVisibleRayHit(new Raycaster(new Vector3(...from), new Vector3(...direction)), [], [mesh]);
+      assert.ok(hit);
+      const faceIndex = cadFaceGroupAtTriangle(mesh.geometry.userData.cadFaceGroups, hit.faceIndex);
+      const {face} = await ok('solids.topology', {text, revision, id, kind: 'face', faceIndex, point: hit.point.toArray()});
+      assert.equal(face.kind, 'face');
+      return faceIndex;
+    } finally {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  }
+
+  const faceIndex = await pick('box', [7,10,20], [0,0,-1]);
+  const request = {revision, id: 'box', faceIndex};
+  const {sketch, frame} = await ok('project.photoFace', request);
+  const resolved = resolveCadSketch(sketch);
+  near(resolved.area, 1200);
+  const basis = new Matrix4().fromArray(frame);
+  near(basis.determinant(), 1);
+  nearAll(frame.slice(8,11), [0,0,1], 1e-8, 'Outward normal');
+  const corners = resolved.elements.map(({start}) => new Vector3(...start, 0).applyMatrix4(basis));
+  for (const x of [-15,15]) for (const y of [-10,10]) {
+    const expected = new Vector3(x,y,5).applyMatrix4(new Matrix4().fromArray(placement));
+    assert.ok(corners.some(corner => corner.distanceTo(expected) < 1e-7));
+  }
+
+  const cap = await pick('cylinder', [61,1,20], [0,0,-1]);
+  const circle = await ok('project.photoFace', {revision, id: 'cylinder', faceIndex: cap});
+  near(resolveCadSketch(circle.sketch).area, 36 * Math.PI);
+  const side = await pick('cylinder', [70,0,0], [-1,0,0]);
+  assert.equal((await ask('project.photoFace', {revision, id: 'cylinder', faceIndex: side})).code, 'FACE_SKETCH_NOT_PLANAR');
+  const ellipse = await pick('stretched', [91,1,20], [0,0,-1]);
+  assert.equal((await ask('project.photoFace', {revision, id: 'stretched', faceIndex: ellipse})).code, 'FACE_SKETCH_UNSUPPORTED_CURVE');
+  assert.equal((await ask('project.photoFace', {...request, faceIndex: null})).code, 'FACE_SKETCH_INVALID_FACE');
+  assert.equal((await ask('project.photoFace', {...request, faceIndex: 21})).code, 'FACE_SKETCH_FACE_LOST');
+  assert.equal((await ask('project.photoFace', {...request, id: 'hidden'})).code, 'SOLID_NOT_VISIBLE');
+  assert.equal((await ask('project.photoFace', {...request, revision: 'stale'})).code, 'STALE_REVISION');
+  assert.deepEqual(await ok('project.state'), started);
+});
+
 test('holder edge previews R2 after correcting an excessive radius, roundtrips and undoes', async () => {
   const created = await ok('solids.create', {bodies: [
     {id: 'base', name: 'Ground plate', recipe: {type: 'box', size: [40,30,20]}},
@@ -1554,4 +1617,30 @@ test('tablet worker displays assembly balloons and blocks SVG when a placement i
   assert.match(tabletCadDrawing(lost),/Positionsballon: Bezug verloren/);
   assert.throws(() => tabletCadDrawing(lost,{forExport:true}),{code:'CAD_DRAWING_UPDATE_REQUIRED'});
   assert.deepEqual(await ok('project.state'),stale);
+});
+
+test('technical drawing measures three axes and survives storing the detailed sheet',async()=>{
+ const recipe={type:'box',size:[40,30,10]};
+ const model=await ok('solids.create',{bodies:[{id:'measure',name:'Platte',recipe}]});
+ const {revision}=await ok('project.load',{text:model.text});
+ const query={revision,targetId:'measure',dimension:'detailed'};
+ const drawing=await ok('project.drawingViews',query);
+ assert.ok(drawing.report.added>=3);
+ assert.deepEqual(drawing.sheet.views.map(v=>v.kind),['front','side','section','top']);
+ const values=sheet=>sheet.annotations.filter(a=>a.kind==='distance').map(a=>cadDrawingDimension(sheet,a).value);
+ for(const length of recipe.size)assert.ok(values(drawing.sheet).includes(length),JSON.stringify(values(drawing.sheet)));
+ const preview=await ok('project.previewDrawing',query);
+ const result=await ok('project.apply',{revision,previewId:preview.previewId});
+ const reopened=await ok('project.load',{text:result.text});
+ const saved=await ok('project.drawingViews',{revision:reopened.revision,targetId:'measure'});
+ assert.deepEqual(values(saved.sheet),values(drawing.sheet));
+ assert.match(tabletCadDrawing(saved),/40 mm/);
+});
+test('technical drawing on the workplane supports native shapes without changing a project',async()=>{
+ for(const type of ['box','cylinder','sphere','cone','tube']){
+ const recipe={type,size:type==='sphere'?[20,20,20]:[20,20,10],...(type==='tube'?{params:{wall:3.2}}:{})};
+ const {sheet,report}=await ok('drawing.primitive',{name:type,recipe});
+ assert.ok(report.added>0,type);
+ assert.match(tabletCadDrawing({sheet},{forExport:true}),/mm/);
+ }
 });

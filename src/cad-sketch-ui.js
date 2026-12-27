@@ -2,19 +2,23 @@ import { installSketchConstraintsUI } from './sketch-constraints-ui.js';
 import { SKETCH_TEMPLATES, createSketchTemplate } from './sketch-templates.js';
 import { createSketchAttachmentPicker } from './sketch-attachment-picker.js';
 import { installSketchProfileUI } from './sketch-profile-ui.js';
-import { moveProfilePoints, profileFromLegacy, profileGaps, profileHandles } from './sketch-profile.js';
+import { moveProfilePoints, profileFromLegacy, profileGaps, profileHandles, resolveSketchProfile } from './sketch-profile.js';
+import { profilePointFields } from './cad-curves.js';
 import { mountSketchPractice } from './cad-sketch-practice-ui.js';
 import { createSketchViewCache } from './sketch-view-cache.js';
 import { drawingSize, drawnMeasurement, resizeDrawnShape } from './sketch-draw-dimensions.js';
 import { createSketchCanvasDimensions } from './sketch-canvas-dimensions.js';
+import { applySketchFillet } from './sketch-fillet.js';
+import { trimExtendSketch, installOffsetContour } from './sketch-tools.js';
 import { createSketchMoveReadout } from './sketch-move-readout.js';
 import { sketchMoveDelta } from './sketch-move-delta.js';
 import {
   assertSketchScaleMaintained, prepareSketchScale, resizeSketchScaleTarget, sketchScaleDrag,
   sketchScaleHandles, sketchScaleMeasurement, sketchScaleTarget,
 } from './sketch-scale-target.js';
-import { alignSketchPoints, outerSketchContourAnchor, sketchContourHandles } from './sketch-align.js';
-import { legacyRectangleProfile, sketchContourAt, sketchContourDragHandles } from './sketch-contour-drag.js';
+import { alignSketchPoints, alignSketchGuides, outerSketchContourAnchor, sketchContourHandles, sketchGuideHandles, sketchGuideTargets } from './sketch-align.js';
+import { bindSketchPenButton, createSketchAlignmentGuides } from './sketch-alignment-guides.js';
+import { legacyRectangleProfile, sketchContourAt, sketchContourDragHandles, sketchFrameHandles } from './sketch-contour-drag.js';
 import { commonFrame } from './common-tool-operations.js';
 import { meshSourceAtPath } from './cad-mesh-source-tree.js';
 import { resolveSketch, defaultSketch } from './mesh-engine/mesh-sketch.js';
@@ -24,6 +28,7 @@ import { defaultCadSketch, resolveCadSketch, cadSketchExpression } from './cad-s
 import { cadSelectionContext } from './cad-interface-state.js';
 import { cadContourLinkProblems } from './cad-linked-contours-data.js';
 import { createSketchHistory, sketchSnap, moveSketchPoints, createSketchCamera } from './sketch-interaction.js';
+import { copySketchGeometry, pasteSketchGeometry } from './sketch-clipboard.js';
 import './cad-sketch.css';
 
 export function createCadSketchUI({
@@ -44,6 +49,7 @@ export function createCadSketchUI({
   onDrawingDimensions,
   editDrawingDimension,
   onDraftChanged,
+  filterCanvasDimensions,
 }) {
   const $ = (id) => document.getElementById(id),
     ns = 'http://www.w3.org/2000/svg';
@@ -257,7 +263,11 @@ export function createCadSketchUI({
       profileUI,
       constraintsUI;
     let drawingMeasurement, moveReadoutTimer, alignmentSource, aligning = false;
-    const canvasDimensions = createSketchCanvasDimensions(board, { edit: editDrawingDimension });
+    let guideReference, choosingReference = false;
+    let contourGroups = Array.isArray(historyOptions?.groups) ? historyOptions.groups.filter(group =>
+      typeof group?.id === 'string' && Array.isArray(group.members) && group.members.every(id => typeof id === 'string')) : [];
+    const guides = tabletInput ? createSketchAlignmentGuides(board, applyGuide) : null;
+    const canvasDimensions = createSketchCanvasDimensions(board, { edit: editDrawingDimension, filter: filterCanvasDimensions });
     const movement = createSketchMoveReadout(board);
     const drawingPreview = document.createElementNS(ns, 'g');
     drawingPreview.classList.add('sketch-drawing-preview');
@@ -271,6 +281,17 @@ export function createCadSketchUI({
     const alignHint = document.createElement('span');
     alignHint.setAttribute('role', 'status');
     alignment.append(axes, alignHint);
+    const referenceButton = document.createElement('button');
+    referenceButton.type = 'button';
+    referenceButton.hidden = true;
+    bindSketchPenButton(referenceButton, () => {
+      if (guideReference !== undefined) guideReference = undefined;
+      else choosingReference = !choosingReference;
+      alignmentSource = undefined;
+      updateAlignmentHint();
+      draw();
+    });
+    if (guides) alignment.append(referenceButton);
     board.after(alignment);
     const toolbar = document.createElement('div');
     toolbar.className = 'sketch-canvas-toolbar';
@@ -300,6 +321,7 @@ export function createCadSketchUI({
       clearTimeout(moveReadoutTimer);
       movement.dispose();
       canvasDimensions.clear();
+      guides?.close();
       disposePreview();
       renderer?.dispose();
       renderer?.forceContextLoss();
@@ -337,7 +359,7 @@ export function createCadSketchUI({
       const h = draftHistory.state();
       $('sketch-undo').disabled = !h.undo;
       $('sketch-redo').disabled = !h.redo;
-      if (!start) onDraftChanged?.(s.sketch, draftHistory.checkpoint(s.sketch));
+      if (!start) onDraftChanged?.(s.sketch, draftHistory.checkpoint(s.sketch), contourGroups);
     }
     function input(value, update, label) {
       const e = document.createElement('input');
@@ -555,6 +577,9 @@ export function createCadSketchUI({
       paintMeasurement();
       drawCirclePlacement();
       drawScaleHandles();
+      const targets = tool === 'align' ? guideTargets(data) : [];
+      guides?.draw(targets, guideReference);
+      updateAlignmentHint(targets);
     }
     function point(e) {
       const p = board.createSVGPoint();
@@ -604,6 +629,8 @@ export function createCadSketchUI({
       showMeasurement(null);
       clearMoveReadout();
       alignmentSource = undefined;
+      guideReference = undefined;
+      choosingReference = false;
       updateAlignmentHint();
       draw();
     };
@@ -860,8 +887,26 @@ export function createCadSketchUI({
       movement.show(delta, { active: false });
       moveReadoutTimer = setTimeout(() => movement.clear(), 4200);
     }
-    function updateAlignmentHint() {
+    function guideTargets(data = draftView.read(s.sketch), handles = selected) {
+      return guides && !s.linked ? sketchGuideTargets(s.sketch, data, handles, contourGroups) : [];
+    }
+    function expandGroupedHandles(data, handles) {
+      if (!contourGroups.length) return handles;
+      const groups = guideTargets(data, handles).filter(target => target.group);
+      return [...new Set([...handles, ...sketchGuideHandles(data, groups)])];
+    }
+    function updateAlignmentHint(targets = []) {
       alignment.hidden = tool !== 'align';
+      referenceButton.hidden = targets.length < 2;
+      if (!referenceButton.hidden) {
+        referenceButton.textContent = t(guideReference === undefined ? 'Feste Referenz wählen' : 'Referenz lösen');
+        referenceButton.setAttribute('aria-pressed', String(choosingReference || guideReference !== undefined));
+        if (choosingReference || alignmentSource === undefined) {
+          alignHint.textContent = t(choosingReference ? 'Kontur oder Gruppe als Referenz antippen.'
+            : guideReference !== undefined ? 'Referenz bleibt fest. Einen Ausrichtpunkt antippen.' : 'Einen Ausrichtpunkt antippen.');
+          return;
+        }
+      }
       alignHint.textContent = t(alignmentSource === undefined ? 'Punkt an der zu verschiebenden Kontur wählen.'
         : 'Bezugspunkt oder Ursprung wählen.');
     }
@@ -908,6 +953,21 @@ export function createCadSketchUI({
     async function applyAlignment(p) {
       if (aligning) return;
       const hit = nearestPoint(p);
+      if (choosingReference) {
+        const data = draftView.read(s.sketch);
+        const loop = sketchContourAt(s.sketch, data, p);
+        const ids = data.handles[hit]?.references.map(ref => ref.id) ?? [];
+        const target = guideTargets(data).find(candidate =>
+          candidate.members.includes(loop) || candidate.ids.some(id => ids.includes(id)));
+        if (!target) {
+          alignHint.textContent = t('Eine der ausgewählten Konturen oder Gruppen antippen.');
+          return;
+        }
+        guideReference = target.members[0];
+        choosingReference = false;
+        draw();
+        return;
+      }
       if (alignmentSource === undefined) {
         if (hit === undefined || !contourIndices(hit).length) {
           alignHint.textContent = t('Punkt einer bearbeitbaren Kontur wählen.');
@@ -943,6 +1003,41 @@ export function createCadSketchUI({
         if (state === s && tool === 'align') finishMoveReadout(measuredDelta(tracked, result.delta));
       } catch (error) {
         alignHint.textContent = error.message;
+      } finally {
+        aligning = false;
+      }
+    }
+
+    async function applyGuide(axis, edge) {
+      if (aligning || tool !== 'align') return;
+      const targets = guideTargets();
+      if (targets.length < 2) return;
+      aligning = true;
+      try {
+        const draft = alignSketchGuides(s.sketch, targets, axis, edge, guideReference);
+        if (!draft) return;
+        const expected = resolveSketchProfile(draft, cadSketchExpression, { geometryOnly: true });
+        if (draft.version >= 3) {
+          const validate = result => {
+            const actual = resolveSketchProfile(result, cadSketchExpression, { geometryOnly: true });
+            if (expected.elements.some((element, index) => {
+              const next = actual.elements[index];
+              return element.id !== next?.id || profilePointFields(element).some(field =>
+                element[field].some((value, coordinate) => Math.abs(value - next[field][coordinate]) > 1e-6)) ||
+                (element.type === 'circle' && Math.abs(element.radius - next.radius) > 1e-6);
+            })) throw Error(t('Skizzenbedingungen verhindern diese Ausrichtung.'));
+          };
+          if (!await constraintsUI.solve({ draft, validate })) return;
+        } else {
+          s.sketch = draft;
+          fields();
+          changed();
+        }
+        selected = new Set(sketchGuideHandles(draftView.read(s.sketch), targets));
+        if (state === s) draw();
+      } catch (error) {
+        alignHint.textContent = error.message;
+        s.message(error.message, true);
       } finally {
         aligning = false;
       }
@@ -1004,6 +1099,10 @@ export function createCadSketchUI({
             if (pointHit !== undefined) start.p = [...s.drawPoints[pointHit]];
           }
         }
+        if (tabletInput && selected.size > 1 && start.drag?.some(index => selected.has(index))) {
+          start.drag = [...selected];
+        }
+        if (start.drag?.length) start.drag = expandGroupedHandles(data, start.drag);
       } else if (!pan && gestureTool === 'select') {
         const hits = (s.drawPoints ?? [])
             .map((q, i) => ({ i, d: Math.hypot(q[0] - p[0], q[1] - p[1]) }))
@@ -1017,20 +1116,26 @@ export function createCadSketchUI({
             if (selected.has(hit)) selected.delete(hit);
             else selected.add(hit);
           } else if (!selected.has(hit)) selected = new Set([hit]);
+          if (!pointDrag && selected.has(hit)) selected = new Set(expandGroupedHandles(data, [...selected]));
           start.p = [...s.drawPoints[hit]];
           start.drag = [...selected];
           start.measure = measureHandle(hit);
         } else if (!e.shiftKey && !e.ctrlKey) {
-          selected.clear();
           if (!pointDrag && hit === undefined) {
             const contour = sketchContourAt(s.sketch, data, p);
             const indices = contour ? sketchContourDragHandles(s.sketch, data, contour) : [];
             if (indices.length) {
-              start.drag = indices;
+              start.drag = tabletInput && selected.size > 1 && indices.some(index => selected.has(index))
+                ? [...selected] : indices;
+              start.drag = expandGroupedHandles(data, start.drag);
+              if (start.drag.length > indices.length && !start.drag.some(index => selected.has(index))) {
+                selected = new Set(start.drag);
+              }
               start.contour = true;
               start.measure = measureHandle(indices[0]);
             }
           }
+          if (!start.drag || !start.drag.some(index => selected.has(index))) selected.clear();
         }
         draw();
       }
@@ -1188,6 +1293,13 @@ export function createCadSketchUI({
             ? { ...target, kind: 'center' } : target;
         },
         undo: () => { if (draftHistory.state().undo > 0) restoreDraft('undo'); },
+        selectFrame(first, last) {
+          if (s.linked || tool !== 'select' || constraintsUI.busy()) return;
+          const data = draftView.read(s.sketch);
+          selected = new Set(expandGroupedHandles(data, sketchFrameHandles(s.sketch, data, first, last)));
+          constraintsUI.clearElementSelection();
+          draw();
+        },
         acceptPenShape(shape, offerDirection) {
           if (s.linked) return false;
           const elementId = profileUI.appendRecognizedShape(shape);
@@ -1544,6 +1656,79 @@ export function createCadSketchUI({
       clearPointSelection: () => selected.clear(),
     });
     s.solveConstraints = () => constraintsUI.solve();
+    s.refreshDimensions = () => {
+      canvasDimensions.render(drawingMeasurement);
+    };
+    s.groupGeometry = dissolve => {
+      if (s.linked || s.running || start || constraintsUI.busy()) throw Error(t('Skizze ist gerade nicht bearbeitbar.'));
+      const data = draftView.read(s.sketch);
+      const targets = guideTargets(data);
+      if (dissolve ? !targets.some(target => target.group) : targets.length < 2) return false;
+      const selectedGroups = new Set(targets.map(target => target.group));
+      contourGroups = contourGroups.filter(group => !selectedGroups.has(group.id));
+      if (!dissolve) contourGroups.push({ id: crypto.randomUUID(), members: targets.flatMap(target => target.members) });
+      guideReference = undefined;
+      choosingReference = false;
+      selected = new Set(sketchGuideHandles(data, targets));
+      onDraftChanged?.(s.sketch, draftHistory.checkpoint(s.sketch), contourGroups);
+      draw();
+      return true;
+    };
+    s.copyGeometry = () => {
+      if (s.linked || start) return null;
+      const { geometry, handles } = draftView.read(s.sketch);
+      if (!geometry) return null;
+      const ids = selected.size
+        ? [...selected].flatMap(index => handles[index]?.references.map(ref => ref.id) ?? [])
+        : [profileUI.activeElement()];
+      return copySketchGeometry(s.sketch, geometry.elements, ids);
+    };
+    s.pasteGeometry = (clipboard, offset) => {
+      if (s.linked || s.running || start || constraintsUI.busy()) throw Error(t('Skizze ist gerade nicht bearbeitbar.'));
+      const profile = s.sketch.kind === 'profile'
+        ? s.sketch : profileFromLegacy(s.sketch, resolveCadSketch(s.sketch));
+      const next = pasteSketchGeometry(profile, clipboard, offset, cadSketchExpression);
+      s.sketch = next.sketch;
+      profileUI.reset();
+      const ids = new Set(next.ids);
+      const { handles } = draftView.read(s.sketch);
+      selected = new Set(handles.flatMap((handle, index) =>
+        handle.references.some(ref => ids.has(ref.id)) ? [index] : []));
+      fields();
+      changed({ solved: true });
+    };
+    s.applyFillet = (lineAId, lineBId, radius) => {
+      const next = applySketchFillet(s.sketch, lineAId, lineBId, radius);
+      s.sketch = next;
+      fields();
+      changed({ record: true });
+    };
+    s.trimEdge = (id, cutterId, end = 'end', mode = 'trim') => {
+      const next = trimExtendSketch(s.sketch, { id, cutterId, end, mode });
+      s.sketch = next;
+      fields();
+      changed({ record: true });
+    };
+    s.applyOffsetContour = (segments, options = {}) => {
+      const next = installOffsetContour(s.sketch, segments, options);
+      s.sketch = next;
+      fields();
+      changed({ record: true });
+    };
+    s.currentSnapContext = () => {
+      const lines = [], circles = [], arcs = [];
+      for (const e of s.sketch.elements ?? []) {
+        if (e.type === 'line') lines.push({ start: [...e.start], end: [...e.end] });
+        else if (e.type === 'circle') circles.push({ center: [...e.center], radius: Number(e.diameter) / 2 });
+        else if (e.type === 'arc') {
+          const arc = { start: [...e.start], mid: [...e.through], end: [...e.end] };
+          if (e.center !== undefined) arc.center = [...e.center];
+          if (e.radius !== undefined) arc.radius = Number(e.radius);
+          arcs.push(arc);
+        }
+      }
+      return { lines, circles, arcs };
+    };
     if (template) {
       $('sketch-dimensions')
         .closest('fieldset')
@@ -1659,6 +1844,14 @@ export function createCadSketchUI({
     selectionChanged: changedExternally,
     solveConstraints: () => state?.solveConstraints(),
     practiceFeedback: () => state?.practiceFeedback(),
+    refreshDimensions: () => state?.refreshDimensions(),
+    copyGeometry: () => state?.copyGeometry(),
+    groupGeometry: dissolve => state?.groupGeometry(dissolve),
+    pasteGeometry: (clipboard, offset) => state?.pasteGeometry(clipboard, offset),
+    applyFillet: (lineAId, lineBId, radius) => state?.applyFillet(lineAId, lineBId, radius),
+    trimEdge: (id, cutterId, end, mode) => state?.trimEdge(id, cutterId, end, mode),
+    applyOffsetContour: (segments, options) => state?.applyOffsetContour(segments, options),
+    currentSnapContext: () => state?.currentSnapContext(),
     preview: () => state?.preview(),
     apply: () => state?.apply(),
     state: () =>

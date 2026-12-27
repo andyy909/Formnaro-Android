@@ -347,12 +347,13 @@ function nextRequestId() {
 }
 
 function modelCatalog(provider, profile, details) {
+  if (provider.id === CHATGPT) return details;
   const result = new Map();
   if (provider.id === DEEPSEEK) for (const model of DEEPSEEK_MODELS) result.set(model.id, {...model});
   for (const model of details) {
     if (!model || typeof model.id !== 'string' || !model.id.trim() || model.id.length > 200) continue;
     if (provider.id === DEEPSEEK && !/^deepseek-/.test(model.id)) continue;
-    if ((provider.id === OPENAI || provider.id === CHATGPT) && (!/^(?:gpt-|chatgpt-|ft:gpt-)/.test(model.id) || /(?:audio|realtime|transcrib|tts|image|instruct|search|embedding)/i.test(model.id))) continue;
+    if (provider.id === OPENAI && (!/^(?:gpt-|chatgpt-|ft:gpt-)/.test(model.id) || /(?:audio|realtime|transcrib|tts|image|instruct|search|embedding)/i.test(model.id))) continue;
     const previous = result.get(model.id);
     const vision = Array.isArray(model.input_modalities) ? model.input_modalities.includes('image') : previous?.vision ?? null;
     result.set(model.id, {id: model.id, name: previous?.name || model.name || model.id, vision});
@@ -412,6 +413,18 @@ export function createTabletAiDesktop({bridge, storage} = {}) {
         data = JSON.parse(body);
       } catch {
         throw Error('Die Modellliste ist kein JSON.');
+      }
+      if (providerId === CHATGPT) {
+        if (!Array.isArray(data?.models)) throw Error('Der ChatGPT-Modellkatalog hat ein unerwartetes Format.');
+        const catalog = new Map();
+        for (const model of data.models.slice(0, 2000)) {
+          if (model?.visibility !== 'list' || typeof model.slug !== 'string' ||
+              !model.slug.trim() || model.slug.length > 200 || catalog.has(model.slug)) continue;
+          const name = typeof model.display_name === 'string' && model.display_name.trim() ? model.display_name : model.slug;
+          const vision = Array.isArray(model.input_modalities) ? model.input_modalities.includes('image') : null;
+          catalog.set(model.slug, {id: model.slug, name, vision});
+        }
+        return [...catalog.values()];
       }
       return Array.isArray(data?.data) ? data.data.slice(0, 2000) : [];
     })();

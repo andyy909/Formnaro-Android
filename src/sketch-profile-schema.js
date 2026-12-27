@@ -160,4 +160,8 @@ function extendCurveReferences(value) {
     else extendCurveReferences(child);
 }
 extendCurveReferences(profileV4.properties.constraints);
+// Dense unconstrained linear profiles are used by the tablet photo import.
+profileV2.properties.elements.maxItems = 512;
+profileV2.properties.elements.anyOf = [{maxItems:128}, {items:{properties:{type:{const:'line'}}}}];
+profileV2.properties.loops.items.properties.elements.maxItems = 512;
 export const SKETCH_PROFILE_SCHEMA = { oneOf: [profileV2, profileV3, profileV4] };

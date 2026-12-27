@@ -367,6 +367,25 @@ test('getAIModels lists DeepSeek models and filters OpenAI additions', async () 
   assert.equal(catalog.models.some(model => model.id === 'audio-model'), false);
 });
 
+test('ChatGPT shows the account catalog in server order and keeps hidden models out of the picker', async () => {
+  const bridge = bridgeMock({
+    status: {chatgpt: {connected: true}},
+    respond: () => ({status: 200, body: text({models: [
+      {slug: 'gpt-test-z', display_name: 'Erstes Modell', visibility: 'list'},
+      {slug: 'gpt-test-internal', display_name: 'Intern', visibility: 'hide'},
+      {slug: 'account-model-a', display_name: 'Zweites Modell', visibility: 'list'},
+    ]})}),
+  });
+  const desktop = createTabletAiDesktop({bridge, storage: memoryStorage()});
+  await desktop.selectAIProvider({providerId: 'chatgpt'});
+  const catalog = await desktop.getAIModels();
+  assert.deepEqual(catalog.models.map(({id, name}) => [id, name]), [
+    ['gpt-test-z', 'Erstes Modell'], ['account-model-a', 'Zweites Modell'],
+  ]);
+  assert.equal(bridge.calls.at(-1).path, '/models');
+  assert.equal((await desktop.selectAIModel({model: 'account-model-a'})).model, 'account-model-a');
+});
+
 test('a ChatGPT stream without response.completed is rejected even after output_item.done', async () => {
   const bridge = bridgeMock({
     status: {chatgpt: {connected: true, pending: false, email: '', message: ''}},

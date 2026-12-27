@@ -23,9 +23,10 @@ export function createTabletCadViewport(host, { onSelect, onViewChange, gestureS
   const sketchOutline = new THREE.Group();
   const topologyOutline = new THREE.Group();
   const alignmentPreview = new THREE.Group();
+  const hiddenEdgesOutline = new THREE.Group();
   const alignmentMaterial = new THREE.MeshBasicMaterial({color: '#ba8cff', transparent: true,
     opacity: 0.38, depthWrite: false});
-  scene.add(sketchOutline, topologyOutline, alignmentPreview);
+  scene.add(sketchOutline, topologyOutline, alignmentPreview, hiddenEdgesOutline);
   scene.add(new THREE.HemisphereLight('#ffffff', '#b4c3d0', 2));
   const light = new THREE.DirectionalLight('#ffffff', 2.1);
   light.position.set(2, -3, 5);
@@ -52,6 +53,8 @@ export function createTabletCadViewport(host, { onSelect, onViewChange, gestureS
   let width = 0;
   let height = 0;
   let disposed = false;
+  let hiddenEdgesVisible = false;
+  const hiddenEdgesLines = new Map();
 
   function draw() {
     if (disposed || width <= 0 || height <= 0) return;
@@ -170,6 +173,7 @@ export function createTabletCadViewport(host, { onSelect, onViewChange, gestureS
     bodyGeometries = nextGeometries;
     bodies = next;
     for (const body of bodies) scene.add(body);
+    rebuildHiddenEdges();
     display = records;
     if (!bounds.equals(nextBounds)) {
       bounds.copy(nextBounds);
@@ -184,6 +188,41 @@ export function createTabletCadViewport(host, { onSelect, onViewChange, gestureS
     }
     for (const [key, geometry] of bodyGeometries) {
       if (!keep?.has(key)) geometry.dispose();
+    }
+  }
+
+  function hiddenEdgesColor() {
+    return document.documentElement.dataset.theme === 'dark' ? '#8ee7fa' : '#254c60';
+  }
+
+  function clearHiddenEdges() {
+    for (const line of hiddenEdgesLines.values()) {
+      hiddenEdgesOutline.remove(line);
+      line.geometry.dispose();
+      line.material.dispose();
+    }
+    hiddenEdgesLines.clear();
+  }
+
+  function rebuildHiddenEdges() {
+    clearHiddenEdges();
+    if (!hiddenEdgesVisible || !bodies.length) return;
+    for (const body of bodies) {
+      const edgesGeometry = new THREE.EdgesGeometry(body.geometry);
+      const material = new THREE.LineDashedMaterial({
+        color: hiddenEdgesColor(),
+        transparent: true,
+        opacity: 0.32,
+        depthTest: false,
+        depthWrite: false,
+      });
+      material.raycast = () => {};
+      const line = new THREE.LineSegments(edgesGeometry, material);
+      line.matrixAutoUpdate = false;
+      line.matrix.copy(body.matrix);
+      line.matrixWorldNeedsUpdate = true;
+      hiddenEdgesOutline.add(line);
+      hiddenEdgesLines.set(body, line);
     }
   }
 
@@ -301,6 +340,15 @@ export function createTabletCadViewport(host, { onSelect, onViewChange, gestureS
         y: rect.top + (1 - projected.y) * rect.height / 2, z: projected.z};
     },
     fit() { fit(); draw(); },
+    setHiddenEdges(visible) {
+      if (disposed) return;
+      hiddenEdgesVisible = !!visible;
+      rebuildHiddenEdges();
+      draw();
+    },
+    getHiddenEdges() {
+      return hiddenEdgesVisible;
+    },
     setAlignmentPreview(moves) {
       if (!moves?.length && !alignmentPreview.children.length) return;
       alignmentPreview.clear();
@@ -358,6 +406,7 @@ export function createTabletCadViewport(host, { onSelect, onViewChange, gestureS
     dispose() {
       if (disposed) return;
       disposed = true;
+      hiddenEdgesVisible = false;
       listenerScope.abort();
       observer.disconnect();
       controls.removeEventListener('change', draw);
@@ -368,6 +417,7 @@ export function createTabletCadViewport(host, { onSelect, onViewChange, gestureS
       bodyGeometries.clear();
       clear([...sketchOutline.children]);
       clear([...topologyOutline.children]);
+      clearHiddenEdges();
       bodies = [];
       display = undefined;
       renderer.dispose();

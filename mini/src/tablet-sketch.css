@@ -44,11 +44,90 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
-  padding: 4px 6px;
+  padding: 2px 6px;
 }
 
 .tablet-sketch-bar-spacer { flex: 1; }
 .tablet-sketch-tools, .tablet-sketch-actions { display: contents; }
+.tablet-sketch-view-actions {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+}
+
+#modal.tablet-sketch-dialog > .tablet-sketch-floating-tools,
+#modal.tablet-sketch-dialog > .tablet-sketch-layout-editor {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+.tablet-sketch-floating-tools > * {
+  position: absolute;
+  pointer-events: auto;
+  max-width: 100%;
+  width: max-content;
+}
+.tablet-sketch-floating-tools :is(.tablet-sketch-finger, .tablet-sketch-photo-opacity) {
+  background: var(--panel, #fff);
+}
+#modal.tablet-sketch-dialog > .tablet-sketch-layout-editor {
+  z-index: 12;
+  pointer-events: auto;
+  touch-action: none;
+  background-image: radial-gradient(circle at 1px 1px, #3493a280 1px, transparent 1.5px);
+  background-size: var(--layout-grid-step) var(--layout-grid-step);
+}
+#modal .tablet-sketch-layout-editor .tablet-sketch-layout-handle {
+  position: absolute;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  border: 1px dashed transparent;
+  border-radius: 5px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+#modal .tablet-sketch-layout-editor .tablet-sketch-layout-handle:is(:hover, :focus-visible, :active) {
+  border-color: #52aebc;
+  background: transparent;
+}
+.tablet-sketch-layout-ghost {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px #0005);
+}
+.tablet-sketch-layout-ghost svg { pointer-events: none; }
+.tablet-sketch-layout-marker:not([hidden]) {
+  position: absolute;
+  z-index: 1;
+  border: 2px solid #bc8929;
+  border-radius: 5px;
+  background: #ffce6b55;
+  pointer-events: none;
+}
+.tablet-sketch-layout-edit-actions {
+  position: absolute;
+  z-index: 3;
+  inset: auto 8px 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  margin-inline: auto;
+  padding: 6px 10px;
+  color: var(--text, #213d4d);
+  background: var(--panel, #fff);
+  border: 1px solid #418694;
+  border-radius: 8px;
+}
+.tablet-sketch-layout-edit-actions button { min-height: 42px; }
 
 .tablet-sketch-return-controls {
   display: flex;
@@ -105,7 +184,7 @@
   padding: 0;
 }
 
-#modal.tablet-sketch-dialog .tablet-sketch-grid-button {
+#modal.tablet-sketch-dialog :is(.tablet-sketch-grid-button, #tablet-sketch-layout-open) {
   display: inline-flex;
   width: auto;
   flex-basis: auto;
@@ -113,7 +192,9 @@
   gap: 4px;
   padding: 0 8px;
 }
-.tablet-sketch-grid-button span { font-size: 12px; }
+.tablet-sketch-grid-button span,
+#tablet-sketch-layout-open span { font-size: 12px; }
+#tablet-sketch-layout-open { white-space: nowrap; }
 .tablet-sketch-grid-lines { fill: none; stroke: #405567; stroke-width: .65px; vector-effect: non-scaling-stroke; }
 .tablet-sketch-grid-center { fill: #8aa2b4; }
 .tablet-sketch-grid-settings select { display: block; max-width: 100%; }
@@ -279,7 +360,30 @@
 .tablet-sketch-dialog .sketch-editor button,
 .tablet-sketch-dialog .sketch-editor select,
 .tablet-sketch-header button { min-height: 36px; }
-.tablet-sketch-photo { pointer-events: none; }
+.tablet-sketch-photo, .tablet-photo-guides { pointer-events: none; }
+.tablet-photo-guides > * { vector-effect: non-scaling-stroke; stroke-width: 2.5; }
+.tablet-photo-guides polygon { fill: none; stroke-linejoin: round; }
+/* A placement is modal. Keep floating sketch actions out of the way until
+   it is fixed or cancelled, even with a custom tablet toolbar layout. */
+#modal.tablet-sketch-dialog:has(.tablet-photo-placement:not([hidden])) :is(.tablet-sketch-floating-tools, .tablet-panel-toggle, .tablet-sketch-top > :not(.tablet-photo-placement, h2)) {
+  display: none;
+}
+.tablet-photo-placement:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--sketch-divider);
+}
+.tablet-photo-placement button { min-height: 40px; }
+.tablet-photo-placement button[aria-pressed=true] {
+  background: #086c68;
+  color: white;
+  border-color: #086c68;
+}
+#modal.tablet-sketch-dialog .tablet-photo-placement [role=status] { color: inherit; font-size: 14px; padding: 2px 6px; }
+#tablet-photo-angle { min-width: 76px; font-variant-numeric: tabular-nums; }
 .tablet-sketch-photo-opacity:not([hidden]) {
   display: inline-flex;
   align-items: center;
@@ -324,9 +428,9 @@
   display: flex;
   align-items: center;
   gap: 4px 8px;
-  height: 40px;
+  height: 36px;
   margin: 0;
-  padding: 2px 8px;
+  padding: 1px 8px;
 }
 #modal.tablet-sketch-dialog .tablet-pen-hint [role=status] {
   color: inherit;
@@ -366,12 +470,12 @@
     height: 44px;
     min-height: 44px;
   }
-  #modal.tablet-sketch-dialog .tablet-sketch-grid-button {
+  #modal.tablet-sketch-dialog :is(.tablet-sketch-grid-button, #tablet-sketch-layout-open) {
     width: auto;
     flex-basis: auto;
     flex-shrink: 0;
   }
-  .tablet-sketch-dialog .sketch-editor > .tablet-panel-toggle { display: none; }
+  .tablet-sketch-dialog:not(.tablet-sketch-details-in-panel) .sketch-editor > .tablet-panel-toggle { display: none; }
   .tablet-sketch-header { max-height: 32dvh; overflow: auto; }
   .tablet-sketch-header button { min-height: 44px; }
 }
@@ -427,6 +531,56 @@
 }
 .tablet-direct-trace,
 .tablet-pen-stroke { stroke: #d58b25; }
+.tablet-sketch-frame {
+  fill: #007c8826;
+  stroke: #007c88;
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 3;
+  pointer-events: none;
+}
+#sketch-board[data-frame-armed] { cursor: crosshair; }
+.sketch-alignment-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  color: #0c7488;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sketch-alignment-guides[hidden] { display: none; }
+.sketch-alignment-guides svg { display: block; width: 100%; height: 100%; }
+.sketch-alignment-guides path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.sketch-alignment-guides .sketch-guide-outline { stroke-dasharray: 4 4; }
+.sketch-alignment-guides .sketch-guide-leader { opacity: .46; }
+.sketch-alignment-guides .sketch-guide-reference { stroke: #b66c20; stroke-width: 2; }
+.sketch-alignment-guides button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.sketch-alignment-guides button::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 2px var(--panel, #fff);
+}
+.sketch-alignment-guides button:disabled { opacity: .4; }
+.sketch-alignment-guides button:hover:not(:disabled),
+.sketch-alignment-guides button:focus-visible { color: #b66c20; outline: 2px solid currentColor; }
+[data-theme='dark'] .sketch-alignment-guides { color: #81d1dd; }
 .tablet-direct-trace { stroke-dasharray: 5 4; }
 .tablet-pen-retained { stroke-dasharray: 4 4; opacity: .8; }
 .tablet-pen-preview {

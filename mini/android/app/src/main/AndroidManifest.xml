@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
@@ -8,6 +9,7 @@
     <queries>
         <package android:name="com.samsung.android.app.routines" />
         <package android:name="com.formnaro.cutout" />
+        <package android:name="com.formnaro.markercam" />
     </queries>
     <application android:label="Formnaro CAD" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true" android:icon="@mipmap/formnaro_launcher" android:roundIcon="@mipmap/formnaro_launcher">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true" android:enableOnBackInvokedCallback="false" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize">
@@ -16,6 +18,8 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/png" />
+                <data android:mimeType="application/vnd.formnaro.markercam-part+json" />
+                <data android:mimeType="application/vnd.formnaro.markercam-parts+json" />
             </intent-filter>
         </activity>
     </application>

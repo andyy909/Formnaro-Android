@@ -278,6 +278,11 @@ async function run() {
   await until('!!document.querySelector(".tablet-sketch-dialog[open] #sketch-board")');
   const canvasSize = await js('(()=>{const board=document.querySelector("#sketch-board");return [board.clientWidth/innerWidth,board.clientHeight/innerHeight];})()');
   assert.ok(canvasSize[0] > 0.97 && canvasSize[1] > 0.82, JSON.stringify(canvasSize));
+  const covered = await js(`[...document.querySelectorAll('.tablet-sketch-floating-tools > *')]
+    .filter(el => el.offsetWidth && el.dataset.sketchToolbarKey !== 'close' &&
+      el.getBoundingClientRect().top < document.querySelector('.tablet-sketch-top').getBoundingClientRect().bottom)
+    .map(el => el.dataset.sketchToolbarKey)`);
+  assert.deepEqual(covered, [], 'Preset tools cover the sketch header or pen hint: ' + covered);
   await tap('#tablet-sketch-panel-toggle');
   await until('!document.querySelector("#tablet-sketch-panel").hidden');
   if (await js(selector('#sketch-profile-controls') + '.hidden')) {

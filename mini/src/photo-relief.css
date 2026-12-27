@@ -1,0 +1,28 @@
+dialog.photo-lift {width:min(1240px,96vw);height:min(870px,94dvh);max-width:96vw;max-height:94dvh;padding:0;border:1px solid #718b99;border-radius:14px;overflow:hidden}
+dialog.photo-lift[open]{display:flex;flex-direction:column}
+.photo-lift::backdrop{background:#07141dcc}
+.photo-lift .lift-head,.photo-lift .lift-tools,.photo-lift .lift-pair{display:flex;align-items:center;gap:8px}
+.photo-lift .lift-head{padding:10px 14px;border-bottom:1px solid #8199a755}
+.photo-lift strong{font-size:17px}
+.photo-lift .lift-head span{opacity:.82}
+.photo-lift [data-id=cancel]{margin-left:auto}
+.photo-lift .lift-content{display:grid;grid-template-columns:minmax(0,1fr) 260px;min-height:0;flex:1}
+.photo-lift .lift-board{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;background:#111e28}
+.photo-lift canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;min-width:0;min-height:0}
+.photo-lift .lift-tools{overflow-x:auto;padding:8px;gap:5px;background:#1e303e}
+.photo-lift .lift-tools button{flex:none;color:#edfaff;background:#293f4f;border:1px solid #587482;min-width:42px}
+.photo-lift .lift-tools button[aria-pressed=true]{background:#126473;border-color:#94ebee}
+.photo-lift section{display:flex;flex-direction:column;gap:12px;padding:14px;overflow:auto;min-width:0}
+.photo-lift section>*{flex-shrink:0}
+.photo-lift .lift-pair>*{min-width:0;flex:1}
+.photo-lift label{display:block;font-size:13px;font-weight:600}
+.photo-lift input,.photo-lift select{display:block;width:100%;min-width:0;font:inherit;font-size:16px;min-height:42px}
+.photo-lift input{margin-top:5px;padding:6px}
+.photo-lift button{min-height:40px;padding:7px 10px;white-space:nowrap}
+dialog.photo-lift [data-id=hint]:not(.error){color:inherit}
+.photo-lift [data-id=hint]{line-height:1.45;font-size:14px;opacity:.9}
+.photo-lift [data-id=hint].error{font-weight:bold;color:#ba5129}
+[data-theme=dark] .photo-lift [data-id=hint].error{color:#ffb185}
+.photo-lift output{font-weight:bold}
+@media(max-width:820px){.photo-lift .lift-head span{display:none}.photo-lift .lift-content{grid-template-columns:minmax(0,1fr) 222px}.photo-lift section{padding:9px;gap:9px}.photo-lift button{font-size:13px;padding:6px}}
+@media(max-width:590px) and (orientation:portrait){.photo-lift .lift-content{grid-template-columns:1fr;grid-template-rows:55% 45%}.photo-lift .lift-head{padding:5px;gap:4px}.photo-lift strong{font-size:14px}.photo-lift section{display:grid;grid-template-columns:1fr 1fr}.photo-lift section strong,.photo-lift [data-id=hint]{grid-column:span 2}.photo-lift .lift-pair{grid-column:span 2}}

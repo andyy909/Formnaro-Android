@@ -1,4 +1,5 @@
 import {cadDrawingId, createCadDrawingSheet} from '../../src/cad-drawing-data.js';
+import {autoDimensionCadDrawing} from '../../src/cad-drawing-auto-dimensions.js';
 import {cadDrawingSvg} from '../../src/cad-drawing-export.js';
 
 export function createTabletDrawingSheet({name, targetId, views}, addBoreDimension = false) {
@@ -33,6 +34,11 @@ export function createTabletDrawingSheet({name, targetId, views}, addBoreDimensi
     }
   }
   return sheet;
+}
+
+export function dimensionTabletSheet(result,{mode='detailed'}={}) {
+  const input=result.sheet??createTabletDrawingSheet(result,true);
+  return autoDimensionCadDrawing(input,{mode,sourceSignatures:result.sourceSignatures,maxNew:60});
 }
 
 export function tabletCadDrawing(result, {forExport = false, includeHidden = true} = {}) {

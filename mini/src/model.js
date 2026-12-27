@@ -2,6 +2,9 @@ import {makeNode,validNode} from './engine/geometry.js';
 import {tabletPrimitiveSizeValid} from './tablet-cad-primitives.js';
 import {validateWorkplaneMotions} from './tablet-workplane-motion.js';
 import {validateWorkplaneAssemblyNode,validateWorkplaneJoints} from './tablet-workplane-assembly.js';
+import {validatePhotoRelief} from './photo-relief.js';
+import {validatePartPhoto} from './part-photo.js';
+import {resolveCadSketch} from '../../src/cad-sketch.js';
 export const FORMAT='Formnaro-Mini';
 export const MAX_BYTES=32*1024*1024;
 export const SHAPES=[
@@ -28,6 +31,15 @@ export function validateProject(value){
     if(n.repairSource!==undefined){const s=n.repairSource;if(n.type!=='import'&&n.type!=='group'||!s||Object.keys(s).some(k=>!['verts','triangles'].includes(k))||!Array.isArray(s.verts)||!Array.isArray(s.triangles)||!s.verts.length||s.verts.length%3||s.verts.length>3000000||s.verts.some(v=>!Number.isFinite(v))||!s.triangles.length||s.triangles.length%3||s.triangles.some(v=>!Number.isSafeInteger(v)||v<0||v>=s.verts.length/3))throw Error('Ungültige erhaltene Reparaturquelle.');triangles+=s.triangles.length/3;}
     if(n.repairReport!==undefined&&(!n.repairSource||!n.repairReport||Object.getPrototypeOf(n.repairReport)!==Object.prototype||JSON.stringify(n.repairReport).length>12000))throw Error('Ungültiger Reparaturbericht.');
     if(n.folder!==undefined&&(typeof n.folder!=='string'||n.folder.length>100))throw Error('Ungültiger Teileordner.');
+    if(n.photoRelief!==undefined) triangles+=validatePhotoRelief(n);
+    if(n.photoSketch!==undefined){
+      if(!n.partPhoto)throw Error('Die Foto-Skizze hat kein zugehöriges Foto.');
+      resolveCadSketch(n.photoSketch);
+    }
+    if (n.partPhoto !== undefined) {
+      if (n.type !== 'import' || !n.mesh) throw Error('Fotooberfläche benötigt einen importierten Körper.');
+      validatePartPhoto(n.partPhoto);
+    }
     if (n.cadWorkplaneSource !== undefined && (n.type !== 'import' || typeof n.cadWorkplaneSource !== 'string'
         || !/^[a-f0-9]{64}$/.test(n.cadWorkplaneSource))) throw Error('Ungültige CAD-Übernahmequelle.');
     validateWorkplaneAssemblyNode(n);

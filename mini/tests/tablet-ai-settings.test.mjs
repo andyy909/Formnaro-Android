@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mountTabletAiSettings} from '../src/tablet-ai-settings.js';
+import {createTabletAiDesktop} from '../src/tablet-ai-provider.js';
 
 const DEEPSEEK = 'https://api.deepseek.com';
 const OPENAI = 'https://api.openai.com';
@@ -196,6 +197,89 @@ test('zeigt den Wartezustand, fragt alle zwei Sekunden nach und bricht ab', asyn
     assert.deepEqual(calls, ['aiChatGptCancel']);
     assert.equal(clock.timers.size, 0);
     assert.ok(byAction(ui.root, 'chatgpt-login'));
+  } finally {
+    ui.dispose();
+    clock.restore();
+  }
+});
+
+test('ChatGPT-Modellwahl wird nach dem Abschluss der Browser-Anmeldung sofort verfügbar', async () => {
+  const clock = captureTimers();
+  const entries = new Map();
+  let current = status();
+  let rejectCatalog = false;
+  const modelRequests = [];
+  const bridge = {
+    aiStatus: async () => current,
+    aiChatGptLogin: async () => {
+      current = status({pending: true});
+      return {ok: true, chatgpt: current.chatgpt};
+    },
+    aiRequest: async request => {
+      modelRequests.push([request.provider, request.path]);
+      if (rejectCatalog) return {ok: true, status: 403, body: JSON.stringify({error: {message: 'Zugriff verweigert.'}})};
+      return {ok: true, status: 200, body: JSON.stringify({models: [
+        {slug: 'gpt-test-one', display_name: 'Erstes Modell', visibility: 'list'},
+        {slug: 'gpt-test-two', display_name: 'Zweites Modell', visibility: 'list'},
+      ]})};
+    },
+  };
+  const desktop = createTabletAiDesktop({bridge, storage: {
+    getItem: key => entries.get(key) ?? null,
+    setItem: (key, value) => entries.set(key, value),
+  }});
+  await desktop.selectAIProvider({providerId: 'chatgpt'});
+  const ui = mount({bridge, desktop});
+  try {
+    await flush();
+    const model = findBy(ui.root, element => element.dataset.role === 'model');
+    assert.equal(model.disabled, true);
+    await byAction(ui.root, 'chatgpt-login').onclick();
+    current = status({connected: true});
+    await [...clock.timers.keys()][0].callback();
+    await flush();
+    assert.equal(model.disabled, false, 'Die Modellwahl bleibt trotz verbundener Anmeldung gesperrt');
+    assert.deepEqual(model.children.map(option => option.value), ['', 'gpt-test-one', 'gpt-test-two']);
+    assert.deepEqual(modelRequests, [['chatgpt', '/models']]);
+    model.value = 'gpt-test-two';
+    await model.onchange();
+    assert.equal((await desktop.getAISettings()).model, 'gpt-test-two');
+    rejectCatalog = true;
+    await byAction(ui.root, 'models-refresh').onclick();
+    assert.match(ui.root.textContent, /Modellliste konnte nicht geladen werden:.*Zugriff verweigert/);
+    assert.equal(model.disabled, true);
+  } finally {
+    ui.dispose();
+    clock.restore();
+  }
+});
+
+test('ChatGPT bietet einen Browserwechsel nur vor Eintreffen der Rückmeldung an', async () => {
+  const clock = captureTimers();
+  let current = status({pending: true});
+  const requests = [];
+  const ui = mount({
+    bridge: {
+      aiStatus: async () => current,
+      aiChatGptLogin: async options => {
+        requests.push(options);
+        return {ok: true, chatgpt: current.chatgpt};
+      },
+    },
+    desktop: {
+      getAISettings: async () => settings('chatgpt'),
+      getAIModels: async () => ({providerId: 'chatgpt', models: [], hasKey: false}),
+    },
+  });
+  try {
+    await flush();
+    await byAction(ui.root, 'chatgpt-retry-browser').onclick();
+    assert.deepEqual(requests, [{chooseBrowser: true, restart: true}]);
+    current = status({pending: true, callbackReceived: true});
+    await [...clock.timers.keys()][0].callback();
+    await flush();
+    assert.match(ui.root.textContent, /Rückmeldung erhalten/);
+    assert.equal(byAction(ui.root, 'chatgpt-retry-browser'), null);
   } finally {
     ui.dispose();
     clock.restore();

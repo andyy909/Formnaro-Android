@@ -82,12 +82,12 @@ test('alle Schaltflächen der Skizzenleiste werden über ihr aria-label gefunden
   ]);
 
   const buttons = [...source.matchAll(/\bbutton\('([\w-]+)', '([^']+)'/g)].map(match => match[2]);
-  assert.deepEqual(buttons, ['Raster einstellen', 'Maße und Details', 'Zeichnen üben']);
+  assert.deepEqual(buttons, ['Kopieren', 'Einfügen', 'Raster einstellen', 'Maße und Details', 'Zeichnen üben']);
 
   const decorated = [...source.matchAll(/\[\s*'(sketch-[\w-]+)', '\w+', '([^']+)'\s*\]/g)].map(match => match[2]);
   assert.deepEqual(decorated, ['Einpassen', 'Rückgängig', 'Wiederholen']);
 
-  for (const label of [...modes, ...buttons, ...decorated]) {
+  for (const label of [...modes, ...buttons, ...decorated, 'Gruppieren', 'Gruppe lösen', 'Skizzenleiste anpassen']) {
     assertHint(tabletToolHint(button({attributes: {'aria-label': label}})), label);
   }
 });
@@ -123,6 +123,23 @@ test('der Panel-Schalter wird auch mit einblenden oder ausblenden gefunden', () 
   const base = tabletToolHint(button({attributes: {'aria-label': 'Maße und Details'}}));
   assert.equal(tabletToolHint(button({attributes: {'aria-label': 'Maße und Details einblenden'}})), base);
   assert.equal(tabletToolHint(button({attributes: {'aria-label': 'Maße und Details ausblenden'}})), base);
+});
+
+test('neue Tablet-Skizzen-Werkzeuge liefern Hinweise über id oder aria-label', () => {
+  const neu = new Map([
+    ['tablet-sketch-hidden-edges', 'verdeckten Kanten des Bezugskörpers'],
+    ['Maße', 'Zeichnungsmaße'],
+    ['Ecken verrunden', 'Verrundungsradius'],
+    ['Kante stutzen', 'Schnittkante'],
+    ['Kontur versetzen', 'Abstand ziehen'],
+  ]);
+  for (const [key, must] of neu) {
+    const element = key.startsWith('tablet-')
+      ? button({id: key})
+      : button({attributes: {'aria-label': key}});
+    const hint = tabletToolHint(element);
+    assert.ok(typeof hint === 'string' && hint.includes(must), key + ': ' + hint);
+  }
 });
 
 test('unbekannte Elemente liefern title, dann aria-label, sonst null', () => {

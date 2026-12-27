@@ -69,7 +69,7 @@ final class TabletAiClient {
                 case "aiChatGptLogin":
                 case "aiChatGptCancel":
                 case "aiChatGptLogout":
-                    return chatGpt(action);
+                    return chatGpt(action, args);
                 default:
                     return error("Unbekannte KI-Aktion.");
             }
@@ -191,9 +191,12 @@ final class TabletAiClient {
         return ok();
     }
 
-    private JSONObject chatGpt(String action) {
+    private JSONObject chatGpt(String action, JSONObject args) {
         if (chatgpt == null) return error("ChatGPT ist nicht verbunden.");
-        JSONObject state = "aiChatGptLogin".equals(action) ? chatgpt.start()
+        JSONObject state = "aiChatGptLogin".equals(action) ? chatgpt.start(
+                args != null && args.optBoolean("newAccount"),
+                args != null && args.optBoolean("chooseBrowser"),
+                args != null && args.optBoolean("restart"))
                 : "aiChatGptCancel".equals(action) ? chatgpt.cancel() : chatgpt.logout();
         JSONObject result = ok();
         set(result, "chatgpt", state);

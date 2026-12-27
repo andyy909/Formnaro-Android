@@ -12,7 +12,7 @@ const expected = {
   controls: ('tablet-shapes tablet-tree tablet-joints tablet-properties tablet-view tablet-multi '
     + 'tablet-sketch tablet-sketchbook tablet-templates tablet-gestures tablet-face-sketches '
     + 'tablet-cad-project').split(' '),
-  view: 'move rotate tablet-send-part fit top iso'.split(' '),
+  view: 'move rotate tablet-send-part fit top iso part-photo photo-lift'.split(' '),
 };
 const allKeys = Object.values(expected).flat();
 
@@ -74,7 +74,7 @@ test('moving keeps every key exactly once and leaves the template untouched', ()
   assert.notEqual(moved, template);
   assert.equal(JSON.stringify(template), before);
   assert.deepEqual(template.zones, expected);
-  assert.deepEqual(moved.zones.view, ['move', 'rotate', 'new', 'tablet-send-part', 'fit', 'top', 'iso']);
+  assert.deepEqual(moved.zones.view, ['move', 'rotate', 'new', 'tablet-send-part', 'fit', 'top', 'iso', 'part-photo', 'photo-lift']);
   assert.deepEqual(moved.zones.header, expected.header.slice(1));
   assert.deepEqual(keysOf(moved).sort(), [...allKeys].sort());
   assert.equal(new Set(keysOf(moved)).size, allKeys.length);

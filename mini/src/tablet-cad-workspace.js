@@ -62,7 +62,7 @@ const axes = ['X', 'Y', 'Z'];
 const formatCoordinate = new Intl.NumberFormat('de-DE', {maximumFractionDigits: 3});
 
 export function createTabletCadWorkspace({
-  bridge, gestureSettings, openSnapshot, openPcSketch, openAttachedSketch, receiveFaceSketch, onPcLiveChange, addTo3D, openAgent, onRecent,
+  bridge, gestureSettings, openSnapshot, openPcSketch, openAttachedSketch, openModelPhoto, receiveFaceSketch, onPcLiveChange, addTo3D, openAgent, onRecent,
 }) {
   const files = createTabletCadProjectFiles({bridge});
   const request = tabletCadWorker.request;
@@ -90,8 +90,10 @@ export function createTabletCadWorkspace({
       <p id="tablet-cad-project-status" role="status"></p>
       <p id="tablet-cad-project-attachment" hidden></p>
       <div class="tablet-cad-drawing">
-        <button type="button" id="tablet-cad-project-drawing" aria-pressed="false">Zeichnung</button>
+        <button type="button" id="tablet-cad-project-drawing" aria-pressed="false">Technische Zeichnung</button>
+        <button type="button" id="tablet-cad-project-drawing-actual" hidden>1:1</button>
         <button type="button" id="tablet-cad-project-drawing-hidden-edges" aria-pressed="true" hidden>Verdeckte Kanten</button>
+        <button type="button" id="tablet-cad-project-hidden-edges" aria-pressed="false">Verdeckte Kanten</button>
         <button type="button" id="tablet-cad-project-drawing-store" hidden>Zeichnung im Projekt ablegen …</button>
         <button type="button" id="tablet-cad-project-drawing-save" hidden>Zeichnung als SVG speichern …</button>
         <div id="tablet-cad-project-drawing-sheet" hidden></div>
@@ -121,6 +123,7 @@ export function createTabletCadWorkspace({
           <button type="button" id="tablet-cad-project-multiple" aria-pressed="false">Mehrfachauswahl</button>
           <button type="button" id="tablet-cad-project-align" aria-pressed="false" title="L">Ausrichten</button>
           <button type="button" id="tablet-cad-project-align-reset" hidden>Gesamte Auswahl</button>
+          <button type="button" id="tablet-cad-project-photo-face" hidden>Foto an Fläche ausrichten</button>
           <button type="button" id="tablet-cad-project-pick-face" aria-pressed="false">Skizze an Fläche</button>
           <button type="button" id="tablet-cad-project-move" aria-pressed="false">Verschieben</button>
           <button type="button" id="tablet-cad-project-edit-face-sketch" hidden>Flächenskizze bearbeiten</button>
@@ -221,11 +224,15 @@ export function createTabletCadWorkspace({
   const summary = el('summary'), status = el('status'), template = el('template');
   const measureForm = el('measure-form'), measureQuestion = el('measure-question');
   const drawing = el('drawing'), drawingSheet = el('drawing-sheet'), drawingSave = el('drawing-save'), drawingStore = el('drawing-store');
+  const drawingActual = el('drawing-actual');
   const drawingHiddenEdges = el('drawing-hidden-edges');
+  const hiddenEdges = el('hidden-edges');
+  let showHiddenEdges = readHiddenEdges();
+  hiddenEdges.setAttribute('aria-pressed', String(showHiddenEdges));
   const measureSubmit = el('measure-submit'), measureAnswer = el('measure-answer');
   const measureProof = el('measure-proof'), measureData = el('measure-data');
   const attachmentStatus = el('attachment'), pickFace = el('pick-face'), move = el('move');
-  const editFaceSketch = el('edit-face-sketch');
+  const editFaceSketch = el('edit-face-sketch'), photoFace = el('photo-face');
   const multiple = el('multiple'), align = el('align'), alignReset = el('align-reset');
   const faceControls = el('face-controls'), sketchSource = el('sketch-source'), sketchFile = el('sketch-file');
   const faceHint = el('face-hint'), moveControls = el('move-controls');
@@ -280,6 +287,16 @@ export function createTabletCadWorkspace({
 
   const isOpaque = () => !!file && !file.project;
   const dirty = () => !!confirmed && confirmed.revision !== savedRevision;
+
+  function readHiddenEdges() {
+    try { return localStorage.getItem('formnaro-tablet-cad-hidden-edges') === 'true'; }
+    catch { return false; }
+  }
+
+  function writeHiddenEdges(value) {
+    try { localStorage.setItem('formnaro-tablet-cad-hidden-edges', String(value)); }
+    catch { /* Persistenz blockiert; Stand bleibt auf Sitzung beschränkt. */ }
+  }
 
   function setEditing(node) {
     editingId = node?.id;
@@ -577,6 +594,8 @@ export function createTabletCadWorkspace({
     template.hidden = booleanMode || !!activeTool;
     edit.hidden = template.hidden || (!editingId && !editablePrimitive(editable));
     dimensions.hidden = booleanMode || !!activeTool || !Object.hasOwn(primitiveNames, editingId ? editable?.recipe?.type : template.value);
+    photoFace.hidden = !openModelPhoto || !topologyMode || !topologyState?.selected?.faceIndex;
+    photoFace.disabled = toolsDisabled;
     pickFace.disabled = toolsDisabled || !confirmedScene.nodes.some(node => node.selectable);
     pickFace.setAttribute('aria-pressed', String(attachMode));
     move.hidden = !(moveMode || boundBody);
@@ -695,7 +714,7 @@ export function createTabletCadWorkspace({
 
   function closeDrawing() {
     currentDrawing = undefined;
-    drawingSheet.hidden = drawingHiddenEdges.hidden = drawingSave.hidden = drawingStore.hidden = true;
+    drawingActual.hidden = drawingSheet.hidden = drawingHiddenEdges.hidden = drawingSave.hidden = drawingStore.hidden = true;
     drawingSheet.replaceChildren();
     drawing.setAttribute('aria-pressed','false');
   }
@@ -711,10 +730,14 @@ export function createTabletCadWorkspace({
     renderDrawing(nextDrawing, showHiddenDrawingEdges);
     currentDrawing = nextDrawing;
     drawingSheet.hidden = drawingHiddenEdges.hidden = false;
+    drawingActual.hidden = typeof bridge.drawingDisplayScale !== 'function' || !result.sheet;
     const problem = result.problems?.[0];
     drawingSave.hidden = typeof bridge.saveCadDrawing !== 'function' || !!problem;
     if (problem) status.textContent = problem.message;
-    drawingStore.hidden = !!result.sheet;
+    drawingStore.hidden = !!result.sheet && !result.generated;
+    if (result.report) {
+      status.textContent = result.report.added+' neue Maße. '+result.report.warnings.join(' ');
+    }
     drawing.setAttribute('aria-pressed','true');
     drawingSheet.scrollIntoView({block:'nearest'});
   }
@@ -1038,7 +1061,15 @@ export function createTabletCadWorkspace({
 
   drawing.onclick = () => void run(async () => {
     if (!drawingSheet.hidden) {closeDrawing(); return;}
-    await showDrawing(await request('project.drawingViews', {revision:confirmed.revision,targetId:selectedId}));
+    await showDrawing(await request('project.drawingViews', {revision:confirmed.revision,targetId:selectedId,dimension:'detailed'}));
+  });
+  drawingActual.onclick=()=>void run(async()=>{
+    if(!currentDrawing)return;
+    const {result,toSvg}=currentDrawing;
+    const {showDrawingViewer}=await import('./tablet-drawing-viewer.js');
+    await showDrawingViewer(bridge,{actual:true,name:result.name,sheet:result.sheet,
+      svg:toSvg(result,{includeHidden:showHiddenDrawingEdges,forExport:true}),
+      notice:'Blattansicht · Maße in mm',canSave:!drawingSave.hidden});
   });
   drawingHiddenEdges.onclick = () => {
     if (!currentDrawing) return;
@@ -1046,9 +1077,17 @@ export function createTabletCadWorkspace({
     renderDrawing(currentDrawing, includeHidden);
     showHiddenDrawingEdges = includeHidden;
   };
+  hiddenEdges.onclick = () => {
+    showHiddenEdges = !showHiddenEdges;
+    hiddenEdges.setAttribute('aria-pressed', String(showHiddenEdges));
+    writeHiddenEdges(showHiddenEdges);
+    if (viewport) viewport.setHiddenEdges(showHiddenEdges);
+    status.textContent = showHiddenEdges ? 'Verdeckte Kanten eingeblendet.' : 'Verdeckte Kanten ausgeblendet.';
+    render();
+  };
   drawingStore.onclick = () => void run(async () => {
     const targetId = selectedId;
-    const pending = await request('project.previewDrawing',{revision:confirmed.revision,targetId});
+    const pending = await request('project.previewDrawing',{revision:confirmed.revision,targetId,dimension:'detailed'});
     try {
       const next = await readScene(pending.text);
       if (next.viewError) throw Error(next.viewError);
@@ -1139,6 +1178,14 @@ export function createTabletCadWorkspace({
     status.textContent = '';
     render();
   };
+  photoFace.onclick = () => void run(async () => {
+    await ensureSession();
+    const selected = topologyState?.selected;
+    if (!selected?.faceIndex || topologyRevision !== confirmed.revision) throw Error('Modellfläche erneut auswählen.');
+    const {id, faceIndex} = selected;
+    const face = await request('project.photoFace', {revision: confirmed.revision, id, faceIndex});
+    await openModelPhoto(face);
+  });
   editFaceSketch.onclick = () => void run(async () => {
     await ensureSession();
     const attachment = confirmedScene.attachment;
@@ -1438,6 +1485,7 @@ export function createTabletCadWorkspace({
         try {
           const viewportHost = el('viewport');
           viewport = createTabletCadViewport(viewportHost, {onSelect: pick, onViewChange: () => markers?.draw(), gestureSettings});
+          viewport.setHiddenEdges(showHiddenEdges);
           markers = createTabletAlignMarkers({viewport: viewportHost, projectPoint: viewport.projectPoint,
             onAlign: (axis, mode) => void applyAlignment(axis, mode),
             onPreview: (axis, mode) => viewport.setAlignmentPreview(displayedAlignment?.plans[axis][mode]),

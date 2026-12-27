@@ -40,7 +40,11 @@ export function createWorkplanePartSender({bridge, openConnection}) {
     const response = await bridge.pcTransferLive();
     if (!response.ok) throw Error(response.error || 'PC-Verbindung nicht erreichbar.');
     const {project, directPartTarget, directPartOpening = project?.opening} = response.state;
-    const part = createWorkplanePartOffer(node, geometry);
+    if (node.partPhoto && directPartTarget && !directPartTarget.photoFnpack)
+      throw Error('Am PC die Formnaro-Version mit Foto-FNPACK öffnen und das Tablet damit verbinden.');
+    const part = node.partPhoto
+      ? await (await import('./tablet-photo-cad.js')).photoPartOffer(node)
+      : createWorkplanePartOffer(node, geometry);
     const previous = retry?.offer;
     const sameOffer = previous && retry.connectionId === connectionId && previous.opening === directPartOpening
       && previous.sourceId === part.sourceId && previous.sourceRevision === part.sourceRevision;

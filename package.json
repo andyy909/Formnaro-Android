@@ -159,6 +159,7 @@
   "dependencies": {
     "fflate": "0.8.3",
     "opentype.js": "2.0.0",
+    "rhino3dm": "9.2.0",
     "three": "0.186.1"
   },
   "devDependencies": {

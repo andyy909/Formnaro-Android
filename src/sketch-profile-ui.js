@@ -336,6 +336,15 @@ export function installSketchProfileUI({ s, board, svg, fields, changed, message
       if (shape.type === 'line') {
         const [line] = profilePrimitive('line', shape.start, shape.end);
         appendChain(line);
+      } else if (shape.type === 'arc') {
+        appendChain({
+          id: profileId('arc'),
+          type: 'arc',
+          start: [...shape.start],
+          through: [...shape.mid],
+          end: [...shape.end],
+          construction: false,
+        });
       } else if (shape.type === 'slot') {
         const entities = profileSlot(shape.start, shape.end, shape.radius);
         s.sketch = appendProfileLoop(s.sketch, entities, $('sketch-profile-role').value);
@@ -544,6 +553,7 @@ export function installSketchProfileUI({ s, board, svg, fields, changed, message
   });
   return {
     refresh, pointerUp, appendRecognizedShape, render, enable, reset, removeLast,
+    activeElement: () => activeId,
     circlePlacement(cursor) {
       if ($('sketch-profile-shape').value !== 'circle3') return null;
       let preview;

@@ -1,11 +1,15 @@
 import OCModule from 'replicad-opencascadejs';
 import wasmUrl from 'replicad-opencascadejs/wasm?url';
-import {Matrix4, Quaternion, Vector3} from 'three';
+import {Matrix3, Matrix4, Quaternion, Vector3} from 'three';
 import {cadSketchRecipe, resolveCadSketch} from '../../src/cad-sketch.js';
+import {profilePointFields} from '../../src/cad-curves.js';
+import {faceSketchNative} from '../../src/cad-face-sketch-native.js';
+import {readCadBrep} from '../../src/cad-native-kernel.js';
 import {CAD_PROJECT_LIMITS, createCadProject, cadProjectSnapshot, cadProjectRevision, serializeCadProject} from '../../src/cad-project.js';
 import {createCadService} from '../../src/cad-service.js';
 import {createCadTransactions} from '../../src/cad-transactions.js';
 import {cadDisplayIsometry} from '../../src/cad-display-scale.js';
+import {validateCadPrecisionFrame} from '../../src/cad-edge-display-native.js';
 import {createCadFinishNative} from '../../src/cad-finish-native.js';
 import {createCadPrecisionNative} from '../../src/cad-precision-native.js';
 import {createCadDrawingNative} from '../../src/cad-drawing-native.js';
@@ -25,7 +29,7 @@ import {tabletCadEdges, tabletCadFace} from './tablet-cad-topology-native.js';
 import {tabletDrillSolid} from './tablet-cad-drill-native.js';
 import {planTabletDrillBatch,verifyTabletDrillBatch} from './tablet-cad-drill-batch.js';
 import {measureAxes} from './tablet-cad-measure.js';
-import {createTabletDrawingSheet} from './tablet-cad-drawing.js';
+import {createTabletDrawingSheet,dimensionTabletSheet} from './tablet-cad-drawing.js';
 import {tabletPrimitiveSizeValid, tabletPrimitiveParamsValid} from './tablet-cad-primitives.js';
 import {parseTabletCadModel, serializeTabletCadModel} from './tablet-cad-model-text.js';
 import {tabletCadAlignment, validTabletCadAlignment} from './tablet-cad-alignment.js';
@@ -230,6 +234,47 @@ function pickNativeTopology(oc, payload) {
       !Array.isArray(point) || point.length !== 3 || !point.every(Number.isFinite))
     throw failure('INVALID_PAYLOAD', 'Ungültiger CAD-Flächentreffer.');
   return {revision, face: tabletCadFace(oc, node, faceIndex, point, tabletQuality(quality).deflection)};
+}
+
+async function photoFace(project, {id, faceIndex}) {
+  if (!Number.isSafeInteger(faceIndex) || faceIndex < 1 || faceIndex > 8000)
+    throw failure('FACE_SKETCH_INVALID_FACE', 'Eine gültige CAD-Fläche für den Fotovergleich wählen.');
+  const node = measurementBody(project, id);
+  if (hasGeometryRefs(node)) throw failure('GEOMETRY_NOT_LOADED', 'Lade zuerst die Geometrie des CAD-Körpers.');
+  const {oc} = await loadKernel();
+  const shape = readCadBrep(oc, node.brep.data);
+  let copied;
+  try {
+    // Display and contour extraction enumerate the same unique faces of the local BRep.
+    copied = faceSketchNative(oc, shape, faceIndex);
+  } finally {
+    shape.delete();
+  }
+
+  const placement = new Matrix4().fromArray(node.transform);
+  const linear = new Matrix3().setFromMatrix4(placement);
+  const u = new Vector3().fromArray(copied.frame, 0).applyMatrix3(linear);
+  const v = new Vector3().fromArray(copied.frame, 4).applyMatrix3(linear);
+  const z = new Vector3().fromArray(copied.frame, 8).applyMatrix3(new Matrix3().getNormalMatrix(placement)).normalize();
+  // Use an orthonormal world frame, with scale and shear in the 2D coordinates.
+  const x = u.clone().normalize(), y = new Vector3().crossVectors(z, x);
+  const origin = new Vector3().fromArray(copied.frame, 12).applyMatrix4(placement);
+  const frame = validateCadPrecisionFrame(new Matrix4().makeBasis(x, y, z).setPosition(origin).toArray());
+  const scale = u.length(), vAlongX = v.dot(x), vAlongY = v.dot(y);
+  const tolerance = 1e-10 * Math.max(scale, v.length());
+  const preservesCircles = Math.abs(vAlongX) <= tolerance && Math.abs(Math.abs(vAlongY) - scale) <= tolerance;
+  const elements = copied.sketch.elements.map(element => {
+    if (element.type !== 'line' && !preservesCircles)
+      throw failure('FACE_SKETCH_UNSUPPORTED_CURVE', 'Die Körpertransformation verformt Kreise oder Kreisbögen zu Ellipsen.');
+    const placed = {...element};
+    for (const field of profilePointFields(element)) {
+      const [a, b] = element[field].map(Number);
+      placed[field] = [a * scale + b * vAlongX, b * vAlongY];
+    }
+    if (element.type === 'circle') placed.diameter = Number(element.diameter) * scale;
+    return placed;
+  });
+  return {sketch: resolveCadSketch({...copied.sketch, elements}).sketch, frame};
 }
 
 function viewSolids(service, payload, project = loadProject(payload)) {
@@ -546,7 +591,9 @@ async function buildProjectGeometry(oc, service, project, {operation, baseline, 
   if (operation.drawing) {
     const result = await drawingViews(project,operation.drawing.targetId,true);
     signal.throwIfAborted();
-    const sheet = createTabletDrawingSheet(result,true);
+    const sheet = operation.drawing.dimension
+      ? dimensionTabletSheet(result,{mode:operation.drawing.dimension}).sheet
+      : createTabletDrawingSheet(result,true);
     return {...project,drawings:{version:1,sheets:[...(project.drawings?.sheets??[]),sheet]}};
   }
   if (operation.step) return importStep(service, project, operation.step, signal);
@@ -612,7 +659,7 @@ function refreshDrawing(project,sheet,targetId,projection) {
 const drawingFor = (project,targetId) => project.drawings?.sheets.find(sheet=>sheet.views.length &&
   sheet.views.every(view=>view.sourceIds.length===1&&view.sourceIds[0]===targetId));
 
-async function drawingViews(project,targetId,includeTop = false) {
+async function drawingViews(project,targetId,includeTop = false,dimension = false) {
   const body = measurementBody(project,targetId);
   if (hasGeometryRefs(body))
     throw failure('GEOMETRY_NOT_LOADED','Lade zuerst die Geometrie des CAD-Körpers.');
@@ -631,7 +678,7 @@ async function drawingViews(project,targetId,includeTop = false) {
   if (saved && !includeTop)
     return {targetId,name:body.name,sheet:refreshDrawing(project,saved,targetId,projectView)};
   const section = {axis:1,offset:service.inspect(body).worldBounds.center[1]};
-  const kinds = includeTop ? ['front','side','section','top'] : ['front','side','section'];
+  const kinds = includeTop || dimension ? ['front','side','section','top'] : ['front','side','section'];
   const views = kinds.map(kind=>({
     kind,...(kind==='section'?{section}:{}),
     projection:projectView(project,{ids:[targetId],view:kind,...(kind==='section'?{section}:{})}),
@@ -758,6 +805,8 @@ async function projectAction(action, payload) {
       return measurementContext(transactions.readSnapshot(), revision, payload.targetId);
     case 'project.measure':
       return measureConfirmedBody(transactions.readSnapshot(), revision, payload);
+    case 'project.photoFace':
+      return photoFace(transactions.readSnapshot(), payload);
     case 'project.alignment': {
       validateAlignmentIds(payload.ids);
       const {service} = await loadKernel();
@@ -779,13 +828,18 @@ async function projectAction(action, payload) {
       return prepareProjectPreview(revision, {editAttachedSketch:payload.sketch});
     }
     case 'project.drawingViews': {
-      return {revision,...await drawingViews(transactions.readSnapshot(),payload.targetId)};
+      const result=await drawingViews(transactions.readSnapshot(),payload.targetId,false,payload.dimension);
+      if(payload.dimension && !result.sheet) {
+        const {sheet,report}=dimensionTabletSheet(result,{mode:payload.dimension});
+        return {revision,name:result.name,sheet,report,generated:true};
+      }
+      return {revision,...result};
     }
     case 'project.previewDrawing': {
       const {targetId} = payload;
       if (drawingFor(transactions.readSnapshot(),targetId))
         throw failure('DRAWING_EXISTS','Für diesen Körper gibt es bereits eine Zeichnung.');
-      return prepareProjectPreview(revision,{drawing:{targetId}},targetId);
+      return prepareProjectPreview(revision,{drawing:{targetId,dimension:payload.dimension}},targetId);
     }
     case 'project.preview': {
       const {body, edit, boolean, attach, move, align, extrude, drill, finish} = payload;
@@ -902,7 +956,14 @@ async function handle(data, timing) {
     }
     const {oc, service} = await loadKernel();
     let result;
-    if (action === 'solids.create') {
+    if (action === 'drawing.primitive') {
+      const {recipe,name}=payload;
+      checkPrimitiveSize(recipe.type,recipe.size);
+      const node=service.nativeNode(recipe,{name});
+      const doc=await service.rebuild(createCadProject({nodes:[node]}));
+      const views=await drawingViews(doc,node.id,true);
+      result={name,...dimensionTabletSheet(views)};
+    } else if (action === 'solids.create') {
       result = await createSolids(service, payload);
     } else if (action === 'solids.inspect') {
       result = inspectSolids(service, payload);
