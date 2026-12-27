@@ -1,5 +1,7 @@
 import { moveSketchPoints } from './sketch-interaction.js';
-import { moveProfilePoints } from './sketch-profile.js';
+import { moveProfilePoints, profileElementExtrema } from './sketch-profile.js';
+import { profilePointFields } from './cad-curves.js';
+import { sketchLiteral } from './sketch-constraints-data.js';
 
 function isPoint(point) {
   return Array.isArray(point) && point.length === 2 && Number.isFinite(point[0]) && Number.isFinite(point[1]);
@@ -40,4 +42,67 @@ export function alignSketchPoints(sketch, { points, source, target, axes, select
     ? moveProfilePoints(sketch, indices, delta, expression)
     : moveSketchPoints(sketch, indices, delta);
   return { sketch: aligned, delta };
+}
+
+export function sketchGuideTargets(sketch, data, selected, groups) {
+  if (!data.geometry) return [];
+  const resolved = new Map(data.geometry.elements.map(element => [element.id, element]));
+  const loopIds = new Set(sketch.loops.flatMap(loop => loop.elements));
+  const units = new Map([
+    ...sketch.loops.filter(loop => loop.elements.length && loop.elements.every(id => resolved.has(id)))
+      .map(loop => [loop.id, loop.elements]),
+    ...data.geometry.elements.filter(element => !loopIds.has(element.id)).map(element => [element.id, [element.id]]),
+  ]);
+  const selectedIds = new Set([...selected].flatMap(index => data.handles[index]?.references.map(ref => ref.id) ?? []));
+  const grouped = new Set();
+  const targets = [];
+  function add(members, group = null) {
+    const ids = members.flatMap(id => units.get(id));
+    if (!ids.some(id => selectedIds.has(id))) return;
+    const points = ids.flatMap(id => profileElementExtrema(resolved.get(id)));
+    const min = [0, 1].map(axis => Math.min(...points.map(point => point[axis])));
+    const max = [0, 1].map(axis => Math.max(...points.map(point => point[axis])));
+    targets.push({ members, ids, group, min, max });
+  }
+  for (const group of groups) {
+    const members = group.members.filter(id => units.has(id) && !grouped.has(id));
+    if (members.length < 2) continue;
+    members.forEach(id => grouped.add(id));
+    add(members, group.id);
+  }
+  for (const id of units.keys()) if (!grouped.has(id)) add([id]);
+  return targets;
+}
+
+export function sketchGuideHandles(data, targets) {
+  const ids = new Set(targets.flatMap(target => target.ids));
+  return data.handles.flatMap((handle, index) => handle.references.some(ref => ids.has(ref.id)) ? [index] : []);
+}
+
+export function sketchGuideBounds(targets) {
+  return {
+    min: [0, 1].map(axis => Math.min(...targets.map(target => target.min[axis]))),
+    max: [0, 1].map(axis => Math.max(...targets.map(target => target.max[axis]))),
+  };
+}
+
+export function alignSketchGuides(sketch, targets, axis, edge, referenceId) {
+  const fixed = targets.find(target => target.members.includes(referenceId));
+  const bounds = fixed ?? sketchGuideBounds(targets);
+  const coordinate = target => edge === 'center' ? (target.min[axis] + target.max[axis]) / 2 : target[edge][axis];
+  const goal = coordinate(bounds);
+  const offsets = new Map(targets.filter(target => target !== fixed).flatMap(target => {
+    const delta = goal - coordinate(target);
+    return Math.abs(delta) < 1e-8 ? [] : target.ids.map(id => [id, delta]);
+  }));
+  if (!offsets.size) return null;
+  const next = structuredClone(sketch);
+  for (const element of next.elements) {
+    if (!offsets.has(element.id)) continue;
+    for (const field of profilePointFields(element)) {
+      if (!sketchLiteral(element[field][axis])) throw Error('Formelgesteuerten Punkt zuerst im Maßfeld ändern.');
+      element[field][axis] = String(Number((Number(element[field][axis]) + offsets.get(element.id)).toPrecision(14)));
+    }
+  }
+  return next;
 }

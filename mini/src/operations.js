@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {raisePhoto} from './photo-relief.js';
 import {readImportStl} from './import-core/mesh-import-core.js';
 import {setKernel,localManifold,worldManifold,booleanManifold,meshData,groupNodes,matrixArray,normalizeMesh,makeNode,stlBinary} from './engine/geometry.js';
 import {SCHEMAS,scaledParameters} from './engine/parameters.js';
@@ -52,6 +53,7 @@ export function createOperations(kernel){
       const {autoRepairMiniMesh}=await import('./repair.js'),fixed=autoRepairMiniMesh(payload.mesh);
       return {node:fixed.status==='healthy'?payload:{...payload,mesh:fixed.mesh,repairSource:payload.repairSource??structuredClone(payload.mesh),repairReport:fixed.report},status:fixed.status,report:fixed.report};
     }
+    if(job==='photo-relief')return raisePhoto(kernel,payload.node,payload.areas);
     if(job==='render')return payload.map(node=>({id:node.id,data:render(node)}));
     if(job==='bounds')return payload.map(node=>({id:node.id,...bounds(node)}));
     if(job==='validate'){validateProject(payload);for(const n of payload.nodes)render(n);return true;}

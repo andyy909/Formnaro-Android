@@ -11,6 +11,8 @@ const groups = [
     ['oneOrbit', 'Mit einem Finger drehen', 'In der Werkzeugleiste „Ansicht drehen“ aktivieren und mit einem Finger ziehen.', '3D'],
     ['tilt', 'Mit drei Fingern kippen', 'Drei Finger gemeinsam nach oben ziehen, um die Ansicht nach vorn zu kippen. Nach unten ziehen führt zurück zur Draufsicht.', '3D'],
     ['focus', 'Fläche frontal ansehen', 'Mit einem Finger zweimal kurz auf dieselbe Fläche tippen.', '3D'],
+    ['tapUndoRedo', 'Zwei-/Drei-Finger-Tippen (Rückgängig / Wiederholen)', 'Zwei oder drei Finger kurz gleichzeitig antippen: Zwei Finger machen die letzte Aktion rückgängig, drei Finger holen sie wieder her.', 'Standard aus (Schutz gegen Handauflage)'],
+    ['angleGuide45', '45°-Winkelhinweis beim Skizzieren', 'Beim Zeichnen schnappt ein Strich nahe einer 45°-Diagonale kurz ein und zeigt die Richtung an.', '2D'],
   ]],
   ['Auswahl', [
     ['precise', 'Mit Fadenkreuz auswählen', 'Einen Finger auf der Arbeitsfläche halten, bis das Fadenkreuz erscheint. Über ein Teil ziehen und loslassen, wenn das Kreuz seine Farbe wechselt.', '3D'],

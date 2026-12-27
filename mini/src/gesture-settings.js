@@ -12,6 +12,8 @@ export const gestureDefaults = Object.freeze({
   precise: true,
   rectangle: true,
   fingerDrawingMode: 'auto',
+  tapUndoRedo: false,
+  angleGuide45: true,
 });
 
 export function createGestureSettings() {

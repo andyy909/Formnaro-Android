@@ -121,3 +121,18 @@
   color: #ffd9d9;
 }
 [data-theme="dark"] .tablet-settings::backdrop { background: #050a0ec2; }
+.tablet-sketch-toolbar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 10rem) auto auto;
+  align-items: center;
+  gap: .4rem;
+  margin-block: .3rem;
+}
+.tablet-sketch-toolbar-row button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+}
+.tablet-sketch-toolbar-row select {
+  min-width: 0;
+  max-width: 100%;
+}

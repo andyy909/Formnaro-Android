@@ -1,0 +1,105 @@
+{
+  "tools": [
+    "pen",
+    "line",
+    "circle",
+    "circle3",
+    "rectangle",
+    "arc",
+    "construction",
+    "select",
+    "move",
+    "resize",
+    "align",
+    "group",
+    "ungroup",
+    "fit",
+    "redo",
+    "dimensions",
+    "fillet",
+    "trim",
+    "contour",
+    "offset",
+    "finger",
+    "edges"
+  ],
+  "actions": [
+    "undo",
+    "practice",
+    "copy",
+    "paste",
+    "preview",
+    "save",
+    "details",
+    "view",
+    "layout",
+    "transfer",
+    "close",
+    "grid"
+  ],
+  "files": [
+    "import",
+    "gestures",
+    "notebook",
+    "photo",
+    "cutout",
+    "acceptPhoto",
+    "dismissPhoto",
+    "togglePhoto",
+    "editPhoto",
+    "photoOpacity",
+    "photoLoupe",
+    "calibratePhoto",
+    "measurePhoto",
+    "checkPhoto",
+    "removePhoto",
+    "refreshTarget",
+    "retryTransfer"
+  ],
+  "grid": {
+    "pen": [
+      0,
+      0.12394366197183099
+    ],
+    "select": [
+      0.034482758620689655,
+      0.12394366197183099
+    ],
+    "align": [
+      0.06896551724137931,
+      0.12394366197183099
+    ],
+    "group": [
+      0.10344827586206896,
+      0.12394366197183099
+    ],
+    "ungroup": [
+      0.13793103448275862,
+      0.12394366197183099
+    ],
+    "contour": [
+      0.28336016750141735,
+      0.12429378531073447
+    ],
+    "redo": [
+      0.20689655172413793,
+      0.12394366197183099
+    ],
+    "undo": [
+      0.1724137931034483,
+      0.12394366197183099
+    ],
+    "copy": [
+      0,
+      0.18591549295774648
+    ],
+    "paste": [
+      0.034482758620689655,
+      0.18591549295774648
+    ],
+    "close": [
+      1,
+      0
+    ]
+  }
+}

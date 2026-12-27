@@ -2,6 +2,7 @@ import {parseCadProject} from '../../src/cad-project.js';
 import {cadDxfEntities, readCadProfileDxf} from '../../src/cad-profile-dxf-import.js';
 import {cadSketchFromExchange} from '../../src/cad-profile-import.js';
 import {cadSvgEntities} from '../../src/cad-profile-svg-import.js';
+import {readTabletSvgPhoto} from './tablet-sketch-svg-photo.js';
 
 function readOcadSketch(text) {
   const source = JSON.parse(text);
@@ -27,7 +28,10 @@ export function readTabletSketchFile({name, text}) {
   if (extension === 'ocad') return readOcadSketch(text);
 
   const title = name.slice(0, -(extension.length + 1)).trim().slice(0, 160) || 'Importierte Skizze';
-  if (extension === 'svg') return {name: title, sketch: cadSketchFromExchange(cadSvgEntities(text))};
+  if (extension === 'svg') {
+    const {entities, ...reference} = cadSvgEntities(text, {readPhoto: readTabletSvgPhoto});
+    return {name: title, sketch: cadSketchFromExchange(entities), ...reference};
+  }
 
   const document = readCadProfileDxf(text);
   const withUnit = (unit) => {

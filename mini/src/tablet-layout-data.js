@@ -64,6 +64,8 @@ export const TABLET_LAYOUT_ITEMS = Object.freeze([
   item('fit', 'view', 'Einpassen'),
   item('top', 'view', 'Oben'),
   item('iso', 'view', 'Isometrisch'),
+  item('part-photo', 'view', 'Fotooberfläche'),
+  item('photo-lift', 'view', 'Foto anheben'),
 ].map(entry => Object.freeze(entry)));
 
 const itemsByKey = new Map(TABLET_LAYOUT_ITEMS.map(entry => [entry.key, entry]));

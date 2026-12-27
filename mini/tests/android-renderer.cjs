@@ -1,4 +1,4 @@
-const {mkdtempSync, rmSync} = require('node:fs');
+const {mkdtempSync, realpathSync, rmSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 
@@ -27,7 +27,8 @@ app.setPath('userData', profile);
 app.setPath('sessionData', profile);
 app.on('window-all-closed', () => {});
 const page = '/__formnaro_renderer_test';
-const root = path.resolve(__dirname, '../..');
+// Match Vite's resolved asset paths when a Windows junction points to another drive.
+const root = realpathSync.native(path.resolve(__dirname, '../..'));
 
 async function run() {
   const {createServer} = await import('vite');
@@ -36,9 +37,9 @@ async function run() {
     configFile: false,
     cacheDir: path.join(profile, 'vite'),
     optimizeDeps: {
-      entries: ['mini/tests/tablet-sketch-browser.js', 'mini/tests/tablet-agent-chat-browser.js', 'mini/src/tablet-sketch-worker.js'],
+      entries: ['mini/tests/tablet-sketch-browser.js', 'mini/tests/tablet-agent-chat-browser.js', 'mini/src/tablet-sketch-worker.js', 'mini/tests/tablet-hidden-edges-browser.js'],
     },
-    server: {host: '127.0.0.1', port: 0, hmr: false},
+    server: {host: '127.0.0.1', port: 0, hmr: false, watch: null},
     plugins: [{
       name: 'android-renderer-test-page',
       configureServer({middlewares}) {
@@ -55,13 +56,31 @@ async function run() {
     window = new BrowserWindow({show: false, width: 1280, height: 800, webPreferences: {backgroundThrottling: false}});
     const {port} = server.httpServer.address();
     await window.loadURL('http://127.0.0.1:' + port + page);
+    // A hosted Windows desktop may clamp the hidden window to phone layout.
+    // The toolbar drag tests require the full tablet grid.
+    const protocol = window.webContents.debugger;
+    protocol.attach();
+    await protocol.sendCommand('Emulation.setDeviceMetricsOverride', {width: 1280, height: 744, deviceScaleFactor: 1, mobile: false});
     const results = await window.webContents.executeJavaScript(
       `(async () => {
         const {runSketchTests} = await import('/mini/tests/tablet-sketch-browser.js');
         const {runAgentChatTests} = await import('/mini/tests/tablet-agent-chat-browser.js');
-        return [...await runSketchTests(), ...await runAgentChatTests()];
+        const {runTabletAlignMarkerTests} = await import('/mini/tests/tablet-align-markers-browser.js');
+        return [...await runSketchTests(), ...await runAgentChatTests(), ...runTabletAlignMarkerTests()];
       })()`,
     );
+    await window.loadURL('http://127.0.0.1:' + port + page);
+    results.push(...await window.webContents.executeJavaScript(
+      "import('/mini/tests/tablet-hidden-edges-browser.js').then(m => m.checkHiddenEdges())",
+    ));
+    for (const [width, height] of [[1318, 752], [1280, 744], [900, 700], [900, 440], [390, 820]]) {
+      await window.loadURL('http://127.0.0.1:' + port + page);
+      await protocol.sendCommand('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false});
+      results.push(await window.webContents.executeJavaScript(
+        `import('/mini/tests/tablet-sketch-browser.js').then(({checkSketchToolbarPosition}) =>
+          checkSketchToolbarPosition(${width}, ${height}))`,
+      ));
+    }
     for (const result of results) {
       console.log((result.error ? 'FAIL ' : 'PASS ') + result.name);
       if (result.error) console.error(result.error);

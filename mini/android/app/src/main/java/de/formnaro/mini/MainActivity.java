@@ -41,6 +41,7 @@ import java.util.concurrent.*;
 public class MainActivity extends Activity {
     private static final int PC_QR_REQUEST = 42;
     private static final int PC_CAMERA_PERMISSION = 43;
+    private static final String MARKER_CAM_PACKAGE = "com.formnaro.markercam";
     private Pending pcQr;
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private static final String CUTOUT_PACKAGE = "com.formnaro.cutout";
@@ -73,6 +74,8 @@ public class MainActivity extends Activity {
         return thread;
     });
     private TabletPcTransfer pcTransfer;
+    private MarkerCamReceiveSetup markerCamReceive;
+    private final Handler markerCamHandler = new Handler(Looper.getMainLooper());
     // Owned by the file executor. A new share replaces any undelivered image.
     private JSONObject sharedSketchPhoto;
     private Pending picker;
@@ -91,6 +94,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         penSetup = new SamsungPenSetup(this, getPreferences(MODE_PRIVATE));
+        markerCamReceive = new MarkerCamReceiveSetup(this, this::acceptMarkerCamPng);
         pcTransfer=new TabletPcTransfer(new TabletPcPeers(getApplicationContext()));
         packages = new TabletFnpackFiles(new File(getCacheDir(), "cad-packages"));
         recentFiles = new TabletRecentFiles(local("recent"), getContentResolver());
@@ -137,6 +141,20 @@ public class MainActivity extends Activity {
                 if (action.equals("startupReady")) {
                     runOnUiThread(this::finishStartup);
                     respond(reply, id, ok());
+                    return;
+                }
+                if (action.equals("markerCamTools")) {
+                    runOnUiThread(this::showMarkerCamTools);
+                    respond(reply, id, ok());
+                    return;
+                }
+                if (action.equals("drawingDisplayScale")) {
+                    var dm = getResources().getDisplayMetrics();
+                    var scale = DrawingDisplayScale.resolve(Build.MODEL, Build.DEVICE,
+                            dm.xdpi, dm.ydpi, dm.densityDpi,
+                            getSharedPreferences("aruco_plate_prefs", MODE_PRIVATE).getAll());
+                    respond(reply, id, ok().put("pixelsPerMm", scale.pixelsPerMm())
+                            .put("profile", scale.profile()).put("factor", scale.factor()));
                     return;
                 }
                 if (action.equals("appInfo")) {
@@ -316,7 +334,10 @@ public class MainActivity extends Activity {
     }
 
     private void queueSharedSketchPhoto(Intent intent) {
-        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction()) || !"image/png".equals(intent.getType())) return;
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        boolean part = "application/vnd.formnaro.markercam-part+json".equals(intent.getType());
+        boolean group = "application/vnd.formnaro.markercam-parts+json".equals(intent.getType());
+        if (!part && !group && !"image/png".equals(intent.getType())) return;
         io.execute(() -> {
             try {
                 Object stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
@@ -328,16 +349,136 @@ public class MainActivity extends Activity {
                         Intent.FLAG_GRANT_READ_URI_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
                     throw new IOException("Für das geteilte PNG fehlt die Lesefreigabe.");
                 }
-                byte[] data = read(getContentResolver().openInputStream(uri), PROJECT);
-                sharedSketchPhoto = decodeSketchPhoto(ImageDecoder.createSource(ByteBuffer.wrap(data)), true);
-            } catch (Exception error) {
-                sharedSketchPhoto = new JSONObject();
-            }
-            runOnUiThread(() -> {
-                if (!isDestroyed() && web != null) {
-                    web.evaluateJavascript("window.dispatchEvent(new Event('mini-shared-sketch-photo'))", null);
+                // Only a group from the standalone plate may add editable parts directly.
+                if (group && !(MARKER_CAM_PACKAGE + ".fileprovider").equals(uri.getAuthority()))
+                    throw new IOException("Unbekannte Quelle für MarkerCam-Teile.");
+                byte[] data = read(getContentResolver().openInputStream(uri), group ? SKETCH : part ? 3 * 1024 * 1024 : PROJECT);
+                if (group) {
+                    publishSharedSketchPhoto(markerCamGroup(data));
+                    return;
                 }
-            });
+                if (part) {
+                    JSONObject source = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                    if (!"MarkerCamPart1".equals(source.getString("format"))) throw new IOException("Format");
+                    JSONObject geometry = new JSONObject().put("rings", source.getJSONArray("rings"))
+                            .put("warning", source.optBoolean("warning"));
+                    if (source.optJSONObject("contourQuality") != null)
+                        geometry.put("contourQuality", source.getJSONObject("contourQuality"));
+                    if (source.opt("objectHeightMm") instanceof Number)
+                        geometry.put("objectHeightMm", source.getDouble("objectHeightMm"));
+                    JSONObject result = ok();
+                    if (source.has("webp")) {
+                        byte[] image = Base64.decode(source.getString("webp"), Base64.NO_WRAP);
+                        result = decodeSketchPhoto(ImageDecoder.createSource(ByteBuffer.wrap(image)), false, null);
+                        geometry.put("corners", source.getJSONArray("corners"));
+                    }
+                    publishSharedSketchPhoto(result.put("markerCamPart", geometry));
+                    return;
+                }
+                publishSharedSketchPhoto(decodeSketchPhoto(ImageDecoder.createSource(ByteBuffer.wrap(data)), true,
+                        markerCamSize(new ByteArrayInputStream(data))));
+            } catch (Exception error) {
+                publishSharedSketchPhoto(new JSONObject());
+            }
+        });
+    }
+
+    private JSONObject markerCamGroup(byte[] data) throws Exception {
+        JSONObject source = new JSONObject(new String(data, StandardCharsets.UTF_8));
+        if (!"MarkerCamParts1".equals(source.getString("format"))) throw new IOException("Format");
+        JSONArray parts = source.getJSONArray("parts");
+        if (parts.length() < 1 || parts.length() > 64) throw new IOException("Teilezahl");
+        int points = 0;
+        long pixels = 0;
+        boolean photos = parts.getJSONObject(0).has("webp");
+        for (int i = 0; i < parts.length(); ++i) {
+            JSONObject part = parts.getJSONObject(i);
+            if (!"MarkerCamPart1".equals(part.getString("format")) || photos != part.has("webp")
+                    || photos != part.has("corners")) throw new IOException("Unvollständige Gruppe");
+            JSONArray rings = part.getJSONArray("rings");
+            if (rings.length() < 1 || rings.length() > 64) throw new IOException("Konturenzahl");
+            for (int r = 0; r < rings.length(); ++r) points += rings.getJSONArray(r).length();
+            if (points > 16000) throw new IOException("Zu viele Konturpunkte");
+            if (photos) {
+                String encoded = part.getString("webp");
+                if (encoded.length() > 1400000) throw new IOException("Fotogröße");
+                byte[] image = Base64.decode(encoded, Base64.NO_WRAP);
+                BitmapFactory.Options size = new BitmapFactory.Options();
+                size.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(image, 0, image.length, size);
+                pixels += (long)size.outWidth * size.outHeight;
+                if (!"image/webp".equals(size.outMimeType) || size.outWidth < 1 || size.outWidth > 1280
+                        || size.outHeight < 1 || size.outHeight > 1280 || pixels > 16777216L)
+                    throw new IOException("Ungültige Teiloberfläche");
+            }
+        }
+        // Keep the original alpha channel and avoid a second lossy conversion on the bridge.
+        return ok().put("markerCamGroup", parts);
+    }
+
+    private void showMarkerCamTools() {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("MarkerCam")
+                .setItems(new String[]{"MarkerCam-App öffnen", "Foto über WLAN empfangen"}, (dialog, choice) -> {
+                    if (choice == 0) launchMarkerCam();
+                    else markerCamReceive.show();
+                })
+                .setNegativeButton("Schließen", null)
+                .show();
+    }
+
+    private void launchMarkerCam() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(MARKER_CAM_PACKAGE);
+        if (launch != null) {
+            // The standalone plate needs the same WLAN port before our onStop runs.
+            markerCamReceive.stop();
+            try {
+                startActivity(launch);
+                return;
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
+                markerCamReceive.start();
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("MarkerCam nicht verfügbar")
+                .setMessage("Installiere die separate MarkerCam-App für Kamera und Messplatte. "
+                        + "Fotos kannst du auch über WLAN empfangen oder als Vorlage öffnen.")
+                .setPositiveButton("Schließen", null)
+                .show();
+    }
+
+    boolean acceptMarkerCamPng(byte[] data) {
+        if (data == null || data.length > PROJECT) return false;
+        try {
+            MarkerCamPng.Size metric = markerCamSize(new ByteArrayInputStream(data));
+            JSONObject photo = decodeSketchPhoto(ImageDecoder.createSource(ByteBuffer.wrap(data)), true, metric)
+                    .put("markerCamRemote", true);
+            markerCamHandler.post(() -> displayMarkerCamPhoto(photo));
+            return true;
+        } catch (Exception error) {
+            return false;
+        }
+    }
+
+    private void displayMarkerCamPhoto(JSONObject photo) {
+        if (isDestroyed()) return;
+        if (markerCamReceive.dismissDialog()) {
+            try {
+                photo.put("markerCamAutoOpen", true);
+            } catch (JSONException error) {
+                throw new IllegalStateException(error);
+            }
+        }
+        io.execute(() -> publishSharedSketchPhoto(photo));
+    }
+
+    private void publishSharedSketchPhoto(JSONObject photo) {
+        sharedSketchPhoto = photo;
+        runOnUiThread(() -> {
+            if (!isDestroyed() && web != null) {
+                web.evaluateJavascript("window.dispatchEvent(new Event('mini-shared-sketch-photo'))", null);
+            }
         });
     }
     private void applyAppearance(boolean dark) {
@@ -380,7 +521,7 @@ public class MainActivity extends Activity {
                 sharedSketchPhoto = null;
                 if (result == null) return ok().put("empty", true);
                 if (!result.optBoolean("ok")) {
-                    return result.put("ok", false).put("error", "Geteilte PNG-Datei konnte nicht geöffnet werden.");
+                    return result.put("ok", false).put("error", "Geteilte Datei konnte nicht geöffnet werden.");
                 }
                 return result;
             }
@@ -477,6 +618,8 @@ public class MainActivity extends Activity {
                 return recentFiles.list().put("ok", true);
             case "recentOpen":
                 return openRecentProject(a == null ? "" : a.optString("id", ""));
+            case "exampleOpen":
+                return openExample(a == null ? "" : a.optString("id", ""));
             case "recentImage":
                 recentFiles.image(a == null ? "" : a.optString("id", ""), a == null ? "" : a.optString("image", ""));
                 return ok();
@@ -614,8 +757,24 @@ public class MainActivity extends Activity {
         return ok().put("name", name).put("format", "stl")
                 .put("base64", Base64.encodeToString(bytes, Base64.NO_WRAP));
     }
+    private JSONObject openExample(String id) throws Exception {
+        switch (id) {
+            case "card": {
+                byte[] bytes = read(getAssets().open("examples/MarkerCam-Karte.fmini"), PROJECT);
+                return ok().put("kind", "mini").put("name", "MarkerCam-Karte.fmini")
+                        .put("text", new String(bytes, StandardCharsets.UTF_8));
+            }
+            case "vise":
+                return ingestFnpack(getAssets().open("examples/Praezisionsschraubstock.fnpack"),
+                        "Präzisionsschraubstock.fnpack").put("kind", "cad");
+            default:
+                throw new IOException("Unbekanntes Beispiel.");
+        }
+    }
     private JSONObject readFnpack(Uri uri, String name) throws Exception {
-        InputStream input = getContentResolver().openInputStream(uri);
+        return ingestFnpack(getContentResolver().openInputStream(uri), name);
+    }
+    private JSONObject ingestFnpack(InputStream input, String name) throws Exception {
         if (input == null) throw new FileNotFoundException("Die Datei ist nicht mehr lesbar.");
         String sourceId = packages.ingest(input);
         return ok().put("name",name).put("format","fnpack").put("sourceId",sourceId)
@@ -823,7 +982,17 @@ public class MainActivity extends Activity {
         if (dialog != null) dialog.dismiss();
     }
     private JSONObject readSketchPhoto(Uri uri) throws Exception {
-        return decodeSketchPhoto(ImageDecoder.createSource(getContentResolver(), uri), false);
+        return decodeSketchPhoto(ImageDecoder.createSource(getContentResolver(), uri), false,
+                markerCamSize(getContentResolver().openInputStream(uri)));
+    }
+
+    private MarkerCamPng.Size markerCamSize(InputStream source) {
+        if (source == null) return null;
+        try (InputStream input = new BufferedInputStream(source)) {
+            return MarkerCamPng.read(input);
+        } catch (IOException ignored) {
+            return null;
+        }
     }
 
     private void openSketchPhoto(Pending pending, Uri uri) throws Exception {
@@ -919,7 +1088,7 @@ public class MainActivity extends Activity {
         } catch (org.json.JSONException ignored) {}
     }
 
-    private JSONObject decodeSketchPhoto(ImageDecoder.Source source, boolean pngOnly) throws Exception {
+    private JSONObject decodeSketchPhoto(ImageDecoder.Source source, boolean pngOnly, MarkerCamPng.Size metric) throws Exception {
         // Decode the document's orientation and keep only a bounded image for tracing.
         Bitmap photo = ImageDecoder.decodeBitmap(source, (decoder, info, input) -> {
             if (pngOnly && !"image/png".equals(info.getMimeType())) throw new IllegalArgumentException("PNG-Datei erwartet.");
@@ -930,12 +1099,16 @@ public class MainActivity extends Activity {
             decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
         });
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            boolean png = pngOnly || photo.hasAlpha();
+            boolean png = pngOnly || metric != null || photo.hasAlpha();
             Bitmap.CompressFormat format = png ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG;
             if (!photo.compress(format, 90, output)) throw new IOException("Foto konnte nicht gelesen werden.");
-            return ok().put("mime", png ? "image/png" : "image/jpeg")
+            JSONObject result = ok().put("mime", png ? "image/png" : "image/jpeg")
                     .put("width", photo.getWidth()).put("height", photo.getHeight())
                     .put("base64", Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP));
+            if (metric != null) {
+                result.put("metricWidthMm", metric.widthMm()).put("metricHeightMm", metric.heightMm());
+            }
+            return result;
         } finally {
             photo.recycle();
         }
@@ -946,8 +1119,10 @@ public class MainActivity extends Activity {
         boolean saveStep = action.equals("saveCadStep");
         boolean saveDrawing = action.equals("saveCadDrawing");
         boolean savePack = action.equals("saveCadFnpack");
+        boolean saveBinary = action.equals("saveBinaryExport");
+        String binaryFormat = saveBinary ? args.getString("format") : "";
         boolean openPhoto = action.equals("openSketchPhoto");
-        boolean save=saveSketch||saveCad||saveStep||saveDrawing||savePack||action.equals("saveProject")||action.equals("saveExport");
+        boolean save=saveSketch||saveCad||saveStep||saveDrawing||savePack||saveBinary||action.equals("saveProject")||action.equals("saveExport");
         if(!save&&!openPhoto&&!action.equals("openCadProject")&&!action.equals("openTabletSketch")&&!action.equals("openProject")&&!action.equals("openImport")&&!action.equals("openCadStep"))throw new IOException("Unbekannter Dateibefehl.");
         byte[] bytes=null;if(action.equals("saveProject"))bytes=project(args);
         if (saveSketch || saveCad) {
@@ -978,9 +1153,11 @@ public class MainActivity extends Activity {
             next.packageFile = packages.file(args.getString("sourceId"));
             if (next.packageFile.length() < 64) throw new IOException("Ungültiges Geometriepaket.");
         }
+        if (saveBinary) next.packageFile = packages.exportFile(args.getString("sourceId"), binaryFormat);
         runOnUiThread(()->{try{
             if(picker!=null || sketchPhotoRead!=null)throw new IOException("Eine Dateiauswahl läuft bereits.");picker=next;
             Intent intent=new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(saveStep?"application/step":saveDrawing?"image/svg+xml":save?"application/octet-stream":"*/*");
+            if ("glb".equals(binaryFormat)) intent.setType("model/gltf-binary");
             intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                     | Intent.FLAG_GRANT_READ_URI_PERMISSION
                     | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -1004,8 +1181,13 @@ public class MainActivity extends Activity {
                     name = name.replaceFirst("(?i)\\.(?:fnpack|ocad)$", "");
                     if (name.trim().isEmpty()) name = "Formnaro-Projekt";
                 }
+                if (saveBinary) {
+                    if (name.toLowerCase(Locale.ROOT).endsWith("." + binaryFormat))
+                        name = name.substring(0, name.lastIndexOf('.'));
+                    if (name.trim().isEmpty()) name = "Formnaro-Teil";
+                }
                 if (name.length() > 90) name = name.substring(0, 90);
-                String extension = saveCad ? ".ocad" : savePack ? ".fnpack" : saveStep ? ".step" : saveDrawing ? ".svg" : action.equals("saveProject") ? ".fmini" : ".stl";
+                String extension = saveBinary ? "." + binaryFormat : saveCad ? ".ocad" : savePack ? ".fnpack" : saveStep ? ".step" : saveDrawing ? ".svg" : action.equals("saveProject") ? ".fmini" : ".stl";
                 intent.putExtra(Intent.EXTRA_TITLE, saveSketch ? "Tablet-Skizze.ocad" : name + extension);
                 if (saveSketch || saveCad) {
                     Uri documents = DocumentsContract.buildDocumentUri(
@@ -1083,13 +1265,14 @@ public class MainActivity extends Activity {
         io.execute(()->{try{
             if (p.packageFile != null) {
                 try (InputStream in = new FileInputStream(p.packageFile); OutputStream out = getContentResolver().openOutputStream(uri,"wt")) {
-                    if (out == null) throw new IOException("Geometriepaket nicht schreibbar.");
+                    if (out == null) throw new IOException("Datei nicht schreibbar.");
                     byte[] chunk = new byte[TabletFnpackFiles.CHUNK_BYTES];
                     int length;
                     while ((length = in.read(chunk)) != -1) out.write(chunk,0,length);
                 }
                 JSONObject saved = ok();
-                rememberRecent(saved, uri, recentName(uri, "Formnaro-Projekt.fnpack"), "cad");
+                if (p.action.equals("saveCadFnpack"))
+                    rememberRecent(saved, uri, recentName(uri, "Formnaro-Projekt.fnpack"), "cad");
                 respond(p.reply, p.id, saved);
             }
             else if(p.bytes!=null){
@@ -1163,7 +1346,22 @@ public class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed(){web.evaluateJavascript("window.dispatchEvent(new Event('mini-back'))",null);}
-    @Override protected void onPause(){sketchTouch.clearProximity();web.evaluateJavascript("window.dispatchEvent(new Event('mini-background'))",null);super.onPause();}
-    @Override protected void onDestroy(){destroyed=true;closePdfChoice();closeAiKeyDialog();startupPanel.removeCallbacks(startupTimeout);network.shutdownNow();ai.shutdownNow();io.execute(aiClient::close);io.execute(chatGptLogin::close);io.execute(pcTransfer::close);io.execute(packages::close);io.shutdown();web.destroy();super.onDestroy();}
+    @Override protected void onResume() {
+        super.onResume();
+        // When the plate is installed locally, leave its port free unless the user
+        // explicitly selects direct PNG reception in Formnaro.
+        if (getPackageManager().getLaunchIntentForPackage(MARKER_CAM_PACKAGE) == null)
+            markerCamReceive.start();
+    }
+
+    @Override protected void onPause() {
+        markerCamReceive.dismissDialog();
+        markerCamReceive.stop();
+        sketchTouch.clearProximity();
+        web.evaluateJavascript("window.dispatchEvent(new Event('mini-background'))", null);
+        super.onPause();
+    }
+
+    @Override protected void onDestroy(){destroyed=true;markerCamHandler.removeCallbacksAndMessages(null);markerCamReceive.stop();closePdfChoice();closeAiKeyDialog();startupPanel.removeCallbacks(startupTimeout);network.shutdownNow();ai.shutdownNow();io.execute(aiClient::close);io.execute(chatGptLogin::close);io.execute(pcTransfer::close);io.execute(packages::close);io.shutdown();web.destroy();super.onDestroy();}
 }
 

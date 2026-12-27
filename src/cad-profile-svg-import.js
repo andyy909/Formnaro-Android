@@ -44,7 +44,7 @@ function viewport(root) {
 }
 
 /** Read analytic 2D geometry from a detached SVG document. */
-export function cadSvgEntities(text) {
+export function cadSvgEntities(text, {readPhoto} = {}) {
   if (text.length > MAX_SVG_LENGTH || /<!DOCTYPE/i.test(text))
     throw Error('SVG-Datei ist zu groß oder enthält einen Dokumenttyp.');
   const document = new DOMParser().parseFromString(text, 'image/svg+xml');
@@ -55,7 +55,8 @@ export function cadSvgEntities(text) {
     root.querySelector('svg, use, clipPath, mask')
   )
     throw Error('Ungültiges SVG oder nicht unterstützte SVG-Referenz, Maske oder verschachtelte Ansicht.');
-  const { sx, sy, x, y } = viewport(root);
+  const layout = viewport(root);
+  const { sx, sy, x, y } = layout;
   const point = (vector) => [vector.x * sx + x, y - vector.y * sy];
   const loader = new SVGLoader();
   loader.defaultDPI = 96;
@@ -101,5 +102,5 @@ export function cadSvgEntities(text) {
       }
     }
   }
-  return entities;
+  return readPhoto ? {entities, ...readPhoto(root, layout)} : entities;
 }

@@ -14,6 +14,7 @@ import {installToolHints} from '../../src/tool-hints.js';
 import {tabletToolHint} from './tablet-tool-hints.js';
 import {createTabletSettings} from './tablet-settings.js';
 import {createTabletLayout} from './tablet-layout-ui.js';
+import {createSketchToolbarLayout,mountSketchToolbarSettings} from './tablet-sketch-toolbar.js';
 import {createTabletRecent} from './tablet-recent.js';
 import {createTabletAiDesktop} from './tablet-ai-provider.js';
 import {mountTabletAiSettings} from './tablet-ai-settings.js';
@@ -108,6 +109,7 @@ window.offlinecadDesktop?.onAIRequest(async(method,args)=>(await loadAI()).rpc(m
 let touchMode='edit',multiSelect=false,alignmentActive=false;
 const gestureSettings = android ? createGestureSettings() : null;
 let cadProjectDialog, tabletSketch, tabletGestures, tabletRecent = null;
+const sketchToolbarLayout = android ? createSketchToolbarLayout(createTabletStorage()) : null;
 const mainCanvas = () => $('viewport')?.querySelector('canvas') || null;
 function rememberRecent(recentId, canvas) {
   if (!tabletRecent || !recentId) return;
@@ -121,7 +123,50 @@ function rememberRecent(recentId, canvas) {
     // Vorschaubild oder Listenaktualisierung brechen Öffnen/Speichern nicht ab.
   }
 }
-async function openRecentItem(item) {
+function mountProjectExamples() {
+  const examples = [
+    {id:'card', kind:'mini', name:'MarkerCam-Karte', detail:'Fotobeispiel · 8 Ausschnitte'},
+    {id:'vise', kind:'cad', name:'Präzisionsschraubstock', detail:'CAD-Projekt · 38 Teile'},
+  ];
+  const library = $('library-dialog');
+  let opening = false;
+  const buttons = [];
+  function row() {
+    const group = document.createElement('section');
+    group.className = 'tablet-examples';
+    group.setAttribute('aria-label', 'Beispiele öffnen');
+    for (const example of examples) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = example.name;
+      const detail = document.createElement('small');
+      detail.textContent = example.detail;
+      button.append(detail);
+      button.onclick = async () => {
+        if (opening || busy) return;
+        opening = true;
+        buttons.forEach(b => b.disabled = true);
+        if (library.open) library.close();
+        try {
+          const result = await openRecentItem(example, id => bridge.exampleOpen(id));
+          if (result?.ok === false) toast(result.error || 'Beispiel konnte nicht geöffnet werden.', true);
+        } finally {
+          opening = false;
+          buttons.forEach(b => b.disabled = false);
+        }
+      };
+      buttons.push(button);
+      group.append(button);
+    }
+    return group;
+  }
+  $('welcome').querySelector('h2').after(row());
+  const title = document.createElement('h3');
+  title.textContent = 'Beispiele öffnen';
+  library.querySelector('.dialog-heading').after(title, row());
+}
+
+async function openRecentItem(item, load = id => bridge.recentOpen(id)) {
   if (busy || !item?.id) return;
   let confirmedReplace = false;
   if (item.kind !== 'cad' && project.nodes.length) {
@@ -133,7 +178,7 @@ async function openRecentItem(item) {
   }
   let result;
   try {
-    result = await bridge.recentOpen(item.id);
+    result = await load(item.id);
   } catch (error) {
     return {ok: false, error: error?.message || 'Datei konnte nicht geöffnet werden.'};
   }
@@ -183,6 +228,8 @@ async function getTabletSketch() {
     addTo3D: addCadToWorkplane,
     openSketchbook: async () => (await getSketchbook()).open(),
     onDraftSwitchAvailable: showPendingPcFaceSketch,
+    toolbarLayout: sketchToolbarLayout,
+    openToolbarSettings: () => tabletSettings?.open('sketch-layout'),
   });
   return tabletSketch;
 }
@@ -203,6 +250,7 @@ async function getCadProjectDialog() {
   cadProjectDialog ??= createTabletCadWorkspace({
     bridge,gestureSettings,openSnapshot:async snapshot=>(await getSketchbook()).open(snapshot),
     openPcSketch:async target=>(await getTabletSketch()).openPc(target),
+    openModelPhoto:async face=>(await getTabletSketch()).openModelPhoto(face),
     openAttachedSketch:async options=>(await getTabletSketch()).openAttached(options),
     receiveFaceSketch:receivePcFaceSketch,
     onPcLiveChange(live) {
@@ -419,8 +467,7 @@ async function setAppearance(dark) {
   return true;
 }
 themeToggle.onclick = () => {
-  const dark = themeToggle.getAttribute('aria-pressed') !== 'true';
-  void setAppearance(dark);
+  void setAppearance(document.documentElement.dataset.theme !== 'dark');
 };
 function toast(message,error=false){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').classList.toggle('error',error);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,error?9000:3500);}
 function selected(){return project.nodes.filter(n=>selection.has(n.id));}
@@ -473,9 +520,23 @@ async function perform(label,fn,{keepPlacement=false}={}){
   if(!keepPlacement)stopPlacement();
   try{await fn();stats.operations++;stats.lastOperationMs=performance.now()-t0;return true;}catch(e){viewport.sync(project.nodes,new Map([...geometry].map(([id,v])=>[id,v.data])));toast(e.message||String(e),true);return false;}finally{if(id===operationSerial)setBusy(false);}
 }
-async function addCadToWorkplane({body, meshes, name = body?.name, parts = [{body, meshes, name}], assembly, isCurrent}) {
+async function addCadToWorkplane({body, meshes, name = body?.name, partPhoto, parts = [{body, meshes, name, partPhoto}], assembly, isCurrent, markerCamScan}) {
   if (busy) throw Error('Bitte warte, bis der aktuelle Vorgang abgeschlossen ist.');
-  const success = await perform('CAD-Auswahl in Hauptansicht übernehmen', async () => {
+  const cancel = new AbortController();
+  const abort = () => cancel.abort();
+  const check = () => {
+    if (cancel.signal.aborted || !isCurrent()) throw Error('Übernahme abgebrochen.');
+  };
+  if (markerCamScan) $('cancel').addEventListener('click', abort);
+  const success = await perform(markerCamScan ? 'MarkerCam-Teile prüfen …' : 'CAD-Auswahl in Hauptansicht übernehmen', async () => {
+    const scan = markerCamScan && await markerCamScan((index, count) => {
+      $('busy-label').textContent = 'MarkerCam · Teil ' + index + ' von ' + count;
+    }, check);
+    if (scan) {
+      check();
+      parts = scan.parts;
+      $('busy-label').textContent = 'Teile und Skizzen übernehmen …';
+    }
     if (!isCurrent()) throw Error('Die Auswahl oder Skizze wurde inzwischen geändert.');
     const selected = new Set(), additions = [];
     const next = structuredClone(project);
@@ -494,12 +555,26 @@ async function addCadToWorkplane({body, meshes, name = body?.name, parts = [{bod
       const label = part.name ?? part.body?.name;
       if (!part.body?.brep || !label) throw Error('Kein CAD-Körper zum Übernehmen vorhanden.');
       const source = cadGeometryDigest(JSON.stringify([part.body.brep, part.body.transform]));
-      const existing = existingBySource.get(source)?.shift();
+      // Two scanned workpieces can have identical BReps. Each needs its own
+      // mutable node and photo, even when importing the same plate again.
+      if (scan) check();
+      const match = scan ? null : existingBySource.get(source)?.shift();
+      const existing = part.partPhoto && match && (match.locked ||
+        (match.partPhoto && match.partPhoto.url !== part.partPhoto.url)) ? null : match;
       const needsBinding = newMotion && motion.roots.has(part.body.id);
       const original = !existing || needsBinding
         ? await request('import-cad-body', {name:label, meshes:part.meshes, source, color:part.body.color})
         : null;
       const node = existing ?? original;
+      if (scan) {
+        if (part.qualityNote) node.notes = part.qualityNote;
+        node.pos[0] += part.offset[0];
+        node.pos[1] += part.offset[1];
+      }
+      if (part.partPhoto) {
+        node.partPhoto = part.partPhoto;
+        if (part.body.recipe?.type === 'sketch') node.photoSketch = structuredClone(part.body.recipe.sketch);
+      }
       if (needsBinding) bindings.push(motionBinding(part.body, original, node.id));
       if (!existing) additions.push(node);
       node.hidden = false;
@@ -531,16 +606,25 @@ async function addCadToWorkplane({body, meshes, name = body?.name, parts = [{bod
       const sourceIds = new Set(next.nodes.map(node => node.cadSourceId));
       next.cadJoints = [...joints.values()].filter(joint => sourceIds.has(joint.parentId) || sourceIds.has(joint.childId));
     }
-    await commit(next);
-    selection = selected;
-    if (assembly) tabletSidebar = 'tree';
-    showTabletPanel('shapes', true);
+    if (scan) await scan.commit(() => { check(); return commit(next); });
+    else await commit(next);
+    // A first touch should move one scanned part, not drag the entire plate.
+    selection = scan && selected.size > 1 ? new Set() : selected;
+    if (assembly || scan) tabletSidebar = 'tree';
+    // At phone widths the side panels overlay the model (tablet.css).
+    const overlay = scan && matchMedia('(max-width:760px)').matches;
+    if (overlay) showTabletPanel('properties', false);
+    showTabletPanel('shapes', !overlay);
     updateUI();
-    viewport.fit();
+    viewport.fit(scan ? 'scan' : undefined);
     const referenceCount = [...selected].filter(id => geometry.get(id)?.data.raw).length;
     const status = parts.length === 1 ? 'CAD-Teil auf der Arbeitsfläche.' : selected.size + ' CAD-Teile auf der Arbeitsfläche.';
-    toast(referenceCount ? status + ' Referenznetze: ' + referenceCount + '.' : status);
+    const notice = (scan?.warnings.length ? ' Kontur prüfen bei Teil ' + scan.warnings.join(', ') + '.' : '') +
+      (scan?.defaults.length ? ' Vorgabe 3 mm bei Teil ' + scan.defaults.join(', ') + '.' : '');
+    const hint = scan && !notice && parts.some(p => p.partPhoto) ? ' Teil antippen für „Foto aus“.' : '';
+    toast(status + (referenceCount ? ' Referenznetze: ' + referenceCount + '.' : '') + notice + hint, !!notice);
   });
+  if (markerCamScan) $('cancel').removeEventListener('click', abort);
   if (!success) throw Error($('toast').textContent || 'Übernahme in die Hauptansicht fehlgeschlagen.');
 }
 
@@ -841,6 +925,16 @@ function updateUI(){
   $('project-name').value=project.name;$('welcome').hidden=!!project.nodes.length||!!viewport.placement();$('object-empty').hidden=!!project.nodes.length;$('object-count').textContent=project.nodes.length;
   const chosen=selected(),single=chosen.length===1?chosen[0]:null;
   $('selection-count').textContent=chosen.length===1?'1 TEIL':chosen.length?chosen.length+' TEILE':'KEINE AUSWAHL';
+  const actualButton=$('part-actual-size');
+  actualButton.hidden=!android||!!single?.photoRelief||!single?.solid||single.hidden||(!single.partPhoto&&!['box','cylinder','sphere','cone','tube'].includes(single.type));
+  actualButton.disabled=busy;
+  $('photo-lift').hidden=!android||!single?.partPhoto||!single.solid||single.hidden;
+  $('photo-lift').disabled=busy||!!single?.locked;
+  const photoButton = $('part-photo');
+  photoButton.hidden = !single?.partPhoto || !single.solid;
+  photoButton.disabled = busy || !!single?.locked;
+  photoButton.textContent = single?.partPhoto?.visible ? 'Foto aus' : 'Foto ein';
+  photoButton.setAttribute('aria-pressed',String(!!single?.partPhoto?.visible));
   $('no-selection').hidden=!!single;$('inspector').hidden=!single;
   if(!single){$('no-selection').querySelector('h3').textContent=chosen.length?'Gemeinsam bearbeiten':'Dein Teil im Detail';$('no-selection').querySelector('p').textContent=chosen.length?'Die Auswahl lässt sich bewegen, drehen, verbinden und ausrichten.':'Wähle ein Teil, um Maße, Position und Farbe zu ändern.';}
   const list = $('object-list');
@@ -936,7 +1030,7 @@ function updateUI(){
   $('ungroup').disabled=busy||!single?.children?.length||locked;
   for(const e of document.querySelectorAll('[data-align]'))e.disabled=$('align-tool').disabled;
   $('export').disabled=busy;
-  $('export').title=chosen.length?'Markierte Teile als STL exportieren':'Bitte zuerst die zu exportierenden Teile markieren';
+  $('export').title=chosen.length?single?.partPhoto?'Fototeil als FNPACK, 3DM, GLB oder STL exportieren':'Markierte Teile als STL exportieren':'Bitte zuerst die zu exportierenden Teile markieren';
   const triangles=[...geometry.values()].reduce((a,v)=>a+v.data.triangles.length/3,0);$('scene-stats').textContent=`${project.nodes.length} Teile · ${triangles.toLocaleString('de-DE')} Dreiecke`;
   $('footer-note').textContent=chosen.length>1?`${chosen.length} Teile gemeinsam ausgewählt`:chosen.length?'Teil ziehen zum Bewegen · Auf Fläche zum Absetzen':'Auswahlrahmen ziehen · Shift-Klick ergänzt Teile';
   viewport.selection(selection,project.nodes);
@@ -972,7 +1066,23 @@ const actions={
   distance:(points,value)=>perform('Genauen Abstand einstellen',async()=>{const next=structuredClone(project);next.nodes=distanceMove(points,value,next.nodes);await commit(next);}),
   librarySave:({scope='selection',name,folder='',favorite=false})=>perform('In Bibliothek speichern',async()=>{const nodes=scope==='project'?project.nodes:selected();if(!nodes.length)throw Error('Bitte zuerst Teile markieren.');const item={...emptyProject(),name,nodes:cloneNodes(nodes)},text=encodeProject(item),image=viewport.thumbnail(nodes.map(n=>n.id)),result=await bridge.librarySave({text,image,name,folder,favorite});if(!result.ok)throw Error(result.error);toast('Mit Vorschaubild in der Bibliothek gespeichert.');ownShapes.invalidate();}),
   libraryLoad:(id,open=false)=>perform(open?'Bibliotheksteil öffnen':'Bibliotheksteil einfügen',async()=>{const result=await bridge.libraryLoad(id);if(!result.ok)throw Error(result.error);const saved=decodeProject(result.text);let next;if(open)next=saved;else{next=structuredClone(project);const copies=cloneNodes(saved.nodes);for(const n of copies){renewIds(n);n.pos[0]+=10;n.pos[1]+=10;}next.nodes.push(...copies);saved.nodes=copies;}await commit(next);selection=new Set(saved.nodes.map(n=>n.id));updateUI();viewport.fit();}),
-  export:()=>perform('Auswahl als STL vorbereiten',async()=>{const nodes=selected().filter(n=>!n.hidden);if(!nodes.length)throw Error('Bitte zuerst die zu exportierenden Teile markieren.');if(!nodes.some(n=>n.solid))throw Error('Bitte mindestens einen sichtbaren Körper markieren.');const buffer=await request('export',nodes),name=nodes.length===1?nodes[0].name:project.name+' Auswahl',result=await bridge.saveExport(name,buffer);if(result.ok)toast('Auswahl als STL gespeichert · Maßeinheit Millimeter');else if(result.error)throw Error(result.error);}),
+  export:async()=>{
+    const [part,...others]=selected().filter(n=>!n.hidden);
+    if(android&&part?.solid&&part.partPhoto&&!others.length){
+      const {choosePhotoExport,savePhotoExport}=await import('./tablet-photo-export.js');
+      const format=await choosePhotoExport(part);
+      if(!format)return;
+      if(format==='drawing')return perform('Technische Zeichnung bemaßen',async()=>{
+        const {showTechnicalDrawing}=await import('./tablet-technical-drawing.js');
+        await showTechnicalDrawing(bridge,part);
+      });
+      if(format!=='stl')return perform('Fotoexport vorbereiten',async()=>{
+        const result=await savePhotoExport(bridge,part,format);
+        if(result.ok)toast(format.toUpperCase()+' mit Foto gespeichert');
+        else if(result.error)throw Error(result.error);
+      });
+    }
+    return perform('Auswahl als STL vorbereiten',async()=>{const nodes=selected().filter(n=>!n.hidden);if(!nodes.length)throw Error('Bitte zuerst die zu exportierenden Teile markieren.');if(!nodes.some(n=>n.solid))throw Error('Bitte mindestens einen sichtbaren Körper markieren.');const buffer=await request('export',nodes),name=nodes.length===1?nodes[0].name:project.name+' Auswahl',result=await bridge.saveExport(name,buffer);if(result.ok)toast('Auswahl als STL gespeichert · Maßeinheit Millimeter');else if(result.error)throw Error(result.error);});},
   save:()=>perform('Projekt speichern',async()=>{const result=await bridge.saveProject(project.name,encodeProject(project));if(result.ok){await flushSave();if(android&&result.recentId){viewport.draw();rememberRecent(result.recentId,mainCanvas());}toast('Mini-Projekt gespeichert.');}else if(result.error)throw Error(result.error);}),
   open:()=>perform('Projekt öffnen',async()=>{const result=await bridge.openProject();if(result.error)throw Error(result.error);if(!result.ok)return;const next=decodeProject(result.text);await commit(next);selection.clear();if(android&&result.recentId)updateUI();viewport.fit();if(android&&result.recentId)rememberRecent(result.recentId,mainCanvas());}),
   new:async()=>{if(busy)return;if(project.nodes.length&&!await confirm('Neues Projekt beginnen?','Dein aktueller Stand bleibt über Rückgängig erreichbar. Speichere eine Projektdatei, wenn du ihn dauerhaft behalten möchtest.'))return;return perform('Neues Projekt',async()=>{await commit(emptyProject());selection.clear();viewport.fit();});},
@@ -1029,6 +1139,36 @@ for(const e of document.querySelectorAll('[data-mirror]'))e.onclick=()=>actions.
 $('group').onclick=()=>actions.group('union');$('intersection').onclick=()=>actions.group('intersection');
 $('place').onclick=()=>actions.place();$('select-all').onclick=()=>actions.selectAll();
 $('solid').onclick=()=>actions.property('solid',true);$('hole').onclick=()=>actions.property('solid',false);
+$('part-actual-size').onclick=()=>perform('Originalgröße anzeigen',async()=>{
+  const [part]=selected();
+  if(!part?.solid||part.hidden||selection.size!==1)throw Error('Einen sichtbaren Körper markieren.');
+  const {showTechnicalDrawing}=await import('./tablet-technical-drawing.js');
+  await showTechnicalDrawing(bridge,part,true);
+});
+$('photo-lift').onclick=async()=>{
+  const [part]=selected();
+  if (busy || !part?.partPhoto || selection.size!==1) return;
+  try {
+    const {editPhotoRelief}=await import('./photo-relief-editor.js');
+    await editPhotoRelief(part,async areas=>{
+      if(!project.nodes.includes(part))throw Error('Das Teil hat sich geändert. Bitte neu öffnen.');
+      let failure;
+      const ok=await perform('Fotobereiche anheben',async()=>{
+        try {
+          const result=await request('photo-relief',{node:part,areas});
+          if(!project.nodes.includes(part))throw Error('Das Teil hat sich geändert.');
+          await commit({...project,nodes:project.nodes.map(n=>n===part?result:n)});
+        } catch(e) {failure=e; throw e;}
+      });
+      if(!ok)throw failure??Error('Bitte Berechnung abwarten.');
+    });
+  } catch(e) {toast(e.message,true);}
+};
+$('part-photo').onclick=()=>{
+  const [part] = selected();
+  if (part?.partPhoto && selection.size===1)
+    actions.property('partPhoto',{...part.partPhoto,visible:!part.partPhoto.visible});
+};
 $('part-name').onchange=()=>actions.property('name',$('part-name').value.trim());$('part-color').onchange=()=>actions.property('color',$('part-color').value);
 $('project-name').onchange=()=>perform('Projekt umbenennen',()=>commit({...project,name:$('project-name').value.trim()}));
 for(const e of document.querySelectorAll('[data-align]'))e.onclick=()=>actions.align(Number(e.dataset.align),$('align-edge').value,$('align-reference').value);
@@ -1135,6 +1275,20 @@ if(android){
   for(const [id,label,pressed]of [['shapes','Formen',true],['tree','Baugruppenbaum',false],['joints','Gelenke',false],['properties','Eigenschaften',false],['view','Ansicht drehen',false],['multi','Mehrfachauswahl',false]]){const b=document.createElement('button');b.id='tablet-'+id;b.textContent=label;b.setAttribute('aria-pressed',String(pressed));controls.append(b);}
   const sketchButton=document.createElement('button');
   sketchButton.id='tablet-sketch';sketchButton.textContent='2D-Skizze';controls.append(sketchButton);
+  const markerCamButton = document.createElement('button');
+  markerCamButton.id = 'tablet-marker-cam';
+  markerCamButton.textContent = 'MarkerCam';
+  markerCamButton.setAttribute('aria-haspopup', 'dialog');
+  markerCamButton.onclick = async () => {
+    stopPlacement();
+    try {
+      const result = await bridge.markerCamTools();
+      if (!result.ok) throw Error(result.error || 'MarkerCam konnte nicht geöffnet werden.');
+    } catch (error) {
+      toast(error.message, true);
+    }
+  };
+  controls.append(markerCamButton);
   const notebookButton=document.createElement('button');
   notebookButton.id='tablet-sketchbook';
   notebookButton.textContent='Skizzenblock';
@@ -1204,6 +1358,17 @@ if(android){
   cadProjectButton.textContent = 'CAD-Projekt';
   cadProjectButton.setAttribute('aria-haspopup', 'dialog');
   controls.append(cadProjectButton);
+  const drawingButton=document.createElement('button');
+  drawingButton.id='tablet-technical-drawing';
+  drawingButton.textContent='Technische Zeichnung';
+  drawingButton.setAttribute('aria-haspopup','dialog');
+  controls.append(drawingButton);
+  drawingButton.onclick=()=>perform('Technische Zeichnung bemaßen',async()=>{
+    const [part,...others]=selected().filter(n=>!n.hidden);
+    if(!part?.solid||others.length)throw Error('Einen sichtbaren Körper markieren. Im CAD-Projekt steht die Zeichnung auch für komplexe Körper bereit.');
+    const {showTechnicalDrawing}=await import('./tablet-technical-drawing.js');
+    await showTechnicalDrawing(bridge,part);
+  });
   $('import').title = 'STL-Netz, STEP-Körper oder .ocad-Projekt laden';
   cadProjectButton.onclick = async () => {
     if (busy) return;
@@ -1321,6 +1486,7 @@ if(android){
     toast: message => toast(message, true),
   });
   void tabletRecent.mount($('welcome')).catch(() => {});
+  mountProjectExamples();
   const tabletLayout = createTabletLayout({document, storage: createTabletStorage(), toast});
   function mountGeneralSettings(root) {
     const wrap = document.createElement('section');
@@ -1445,6 +1611,16 @@ if(android){
         };
       },
     },
+    {id: 'sketch-layout', title: 'Skizzenleiste', mount: root => mountSketchToolbarSettings(root, sketchToolbarLayout, async () => {
+      try {
+        const sketch = await getTabletSketch();
+        tabletSettings.close();
+        if (!sketch.startLayoutEditing()) {
+          sketch.open();
+          sketch.startLayoutEditing();
+        }
+      } catch (error) { toast(error.message, true); }
+    })},
     {
       id: 'ai',
       title: 'KI',

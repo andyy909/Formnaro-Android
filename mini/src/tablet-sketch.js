@@ -4,11 +4,18 @@ import {parseCadProject} from '../../src/cad-project.js';
 import {readTabletSketchFile, tabletDxfUnitControls} from './tablet-sketch-import.js';
 import {connectTabletSketchInput} from './tablet-sketch-input.js';
 import {mountTabletSketchLayout} from './tablet-sketch-layout.js';
+import {createSketchToolbarLayout} from './tablet-sketch-toolbar.js';
 import {createTabletDrawingDimensions, editTabletDrawingDimension} from './tablet-sketch-draw-dimensions.js';
 import {mountTabletSketchPractice, tabletSketchExercise} from './tablet-sketch-practice.js';
 import {mountTabletSketchPhoto} from './tablet-sketch-photo.js';
 import {tabletCadWorker} from './tablet-cad-worker-client.js';
 import {tabletFaceSketchDeliveryId} from './tablet-face-sketch-drafts.js';
+import {
+  createSketchDimensionPrefs,
+  filterSketchDimensionEntries,
+} from './tablet-sketch-dimension-prefs.js';
+import {openTabletDimensionPad} from './tablet-number-pad.js';
+import {signedContourOffsetDistance, formatOffsetBadge} from './tablet-sketch-offset-drag.js';
 import {
   emptyTabletSketch, readTabletSketchDraft, writeTabletSketchDraft, readTabletSketchPhoto, writeTabletSketchPhoto,
   TABLET_SKETCH_DRAFT_KEY, TABLET_PC_SKETCH_DRAFT_KEY,
@@ -17,7 +24,19 @@ import './tablet-sketch.css';
 
 const fileLimit = 8 * 1024 * 1024;
 
-export function createTabletSketch({bridge, toast, gestureSettings, openGestures, addTo3D, openSketchbook, onDraftSwitchAvailable}) {
+import {markerCamPart} from './marker-cam-part.js';
+import {makePartPhoto} from './part-photo.js';
+import {resolveCadSketch} from '../../src/cad-sketch.js';
+
+import {markerCamDraftPrefix, markerCamGroup, commitMarkerCamGroup} from './marker-cam-group.js';
+const svgPhotoDraftPrefix = 'formnaro-tablet-svg-photo-sketch-';
+const modelPhotoPrefix = 'formnaro-tablet-model-photo-';
+// Exercise and attached-face sessions use Symbols and have no stored photo key.
+const photoDraftPrefix = key => typeof key === 'string'
+  ? [markerCamDraftPrefix, svgPhotoDraftPrefix, modelPhotoPrefix].find(prefix => key.startsWith(prefix))
+  : undefined;
+
+export function createTabletSketch({bridge, toast, gestureSettings, openGestures, addTo3D, openSketchbook, onDraftSwitchAvailable, openToolbarSettings, toolbarLayout = createSketchToolbarLayout()}) {
   const compute = tabletCadWorker.request;
   const dialog = document.createElement('dialog');
   dialog.id = 'modal';
@@ -25,15 +44,27 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
   let draftKey = TABLET_SKETCH_DRAFT_KEY;
   let proposal, generation = 0, frame, remote, layout, endExercise;
   let currentDraft, drawingDimensions, photo, photoDraftId, restoredPhoto;
-  let faceDraft, bodyFace;
+  let faceDraft, bodyFace, scannedName;
+  let dimensionPrefs;
+  let editTool = null;
+  let filletFirstId = null;
+  let trimFirstId = null;
+  let offsetLoopId = null;
+  let offsetDrag = null;
+  let offsetBadge = null;
+  let removeBoardListeners;
+  let dimensionAnchorEl;
+  let copiedGeometry, pasteCount = 0;
   const practiceKey = Symbol('tablet sketch exercise');
   const bodyFaceKey = Symbol('tablet attached sketch');
   let practice;
+  dimensionPrefs = createSketchDimensionPrefs();
 
   function setRemoteDraft(sketch) {
     const receipt = remote?.receipt;
     writeTabletSketchDraft(draftKey, {
-      sketch, frame, history: currentDraft?.history,
+      sketch, frame, history: currentDraft?.history, ...(scannedName ? {name:scannedName} : {}),
+      ...(currentDraft?.groups?.length ? {groups: currentDraft.groups} : {}),
       ...(faceDraft ?? {}),
       ...(receipt ? {receipt} : {}), ...(photoDraftId ? {photoDraftId} : {}),
     });
@@ -43,13 +74,14 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
     generation++;
     proposal = null;
   }
-  function saveDraft(sketch, history = currentDraft?.history) {
+  function saveDraft(sketch, history = currentDraft?.history, groups = currentDraft?.groups) {
     if (draftKey === practiceKey) {
       practice.sketch = sketch;
       practice.history = history;
+      practice.groups = groups;
       return;
     }
-    currentDraft = {sketch, frame, photoDraftId, history};
+    currentDraft = {sketch, frame, photoDraftId, history, groups};
     if (draftKey === bodyFaceKey) return true;
     try {
       setRemoteDraft(sketch);
@@ -99,7 +131,13 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
       ...context,
       fingerDrawing: () => gestureSettings.values.fingerDrawingMode !== 'off',
       gestureSettings: () => gestureSettings.values,
+      redo: () => {
+        const button = dialog.querySelector('#sketch-redo');
+        if (button && !button.disabled && button.isConnected) button.click();
+      },
+      snapContext: () => editor.currentSnapContext(),
     }),
+    filterCanvasDimensions: values => filterSketchDimensionEntries(values, dimensionPrefs.values),
     onDrawingDimensions: measurement => drawingDimensions?.show(measurement),
     editDrawingDimension: (anchor, key, measurement) =>
       editTabletDrawingDimension(anchor, key, measurement, error => toast(error.message, true)),
@@ -115,7 +153,10 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
       heading.textContent = title;
       heading.id = 'tablet-sketch-title';
       dialog.setAttribute('aria-labelledby', heading.id);
-      drawingDimensions = createTabletDrawingDimensions(error => toast(error.message, true));
+      drawingDimensions = createTabletDrawingDimensions(error => toast(error.message, true), {
+        prefs: dimensionPrefs,
+        onChange: () => editor.refreshDimensions(),
+      });
       top.append(heading, drawingDimensions.row);
       const body = document.createElement('div');
       body.innerHTML = content;
@@ -132,6 +173,7 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
     endExercise?.();
     endExercise = null;
     practice = null;
+    if (removeBoardListeners) removeBoardListeners();
   });
 
   function startPractice() {
@@ -161,18 +203,20 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
     remote = key === TABLET_PC_SKETCH_DRAFT_KEY ? {target, receipt: imported?.receipt, sending: false} : null;
     const session = remote;
     draftKey = key;
+    scannedName = photoDraftPrefix(key) === markerCamDraftPrefix ? imported?.name : undefined;
     const faceDeliveryId = tabletFaceSketchDeliveryId(key);
     const storedFace = faceDeliveryId ? readTabletSketchDraft(key) : null;
     faceDraft = storedFace && {name: storedFace.name, receivedAt: storedFace.receivedAt};
     frame = imported?.frame;
     photoDraftId = replace && !session ? crypto.randomUUID() : (imported?.photoDraftId ?? null);
-    const normal = key === TABLET_SKETCH_DRAFT_KEY;
+    const normal = key === TABLET_SKETCH_DRAFT_KEY || Boolean(photoDraftPrefix(key));
     const history = replace ? undefined : imported?.history;
+    const groups = replace ? undefined : imported?.groups;
     const baseline = normal ? emptyTabletSketch(imported?.sketch) : templateBaseline;
-    currentDraft = imported?.sketch ? {sketch: imported.sketch, frame, photoDraftId, history} : null;
+    currentDraft = imported?.sketch ? {sketch: imported.sketch, frame, photoDraftId, history, groups} : null;
     if (imported?.sketch) {
-      const {history: _history, ...geometry} = imported;
-      editor.openImported(geometry, {checkpoint: history, baseline});
+      const {history: _history, groups: _groups, ...geometry} = imported;
+      editor.openImported(geometry, {checkpoint: history, baseline, groups});
     } else if (normal) editor.openImported({sketch: baseline}, {baseline});
     else editor.open();
     const replacedDraft = replace && !session && saveDraft(editor.state().sketch);
@@ -185,7 +229,11 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
     importButton.textContent = 'Skizze öffnen (OCAD, SVG, DXF) …';
     importButton.hidden = isPracticing || !!bodyFace;
     const finishImport = (importedSketch) => {
-      open(importedSketch, key, session?.target, {replace: true});
+      if (importedSketch.photo && !photo) throw Error('Öffne die SVG mit Foto in einer normalen 2D-Skizze.');
+      const destination = importedSketch.photo
+        ? svgPhotoDraftPrefix + Date.now() + '-' + crypto.randomUUID()
+        : key;
+      open(importedSketch, destination, session?.target, {replace: true});
       if (importedSketch.notes) toast(importedSketch.notes);
     };
     importButton.onclick = async () => {
@@ -226,6 +274,7 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
     const status = document.createElement('p');
     status.setAttribute('role', 'status');
     header.append(importButton, gestures, status);
+    const fileTools = {import: importButton, gestures};
     if (!session && !isPracticing && !bodyFace && openSketchbook) {
       const notebookButton = document.createElement('button');
       notebookButton.type = 'button';
@@ -245,8 +294,30 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
         }
       };
       header.insertBefore(notebookButton, status);
+      fileTools.notebook = notebookButton;
     }
     if (!session && !isPracticing && !bodyFace && bridge.openSketchPhoto) {
+      const photoDraftTime = savedKey => Number(savedKey.slice(photoDraftPrefix(savedKey).length).split('-')[0]);
+      const photoDrafts = Object.keys(localStorage).filter(photoDraftPrefix).sort((a, b) => photoDraftTime(b) - photoDraftTime(a));
+      if (photoDrafts.length || photoDraftPrefix(key)) {
+        const received = document.createElement('select');
+        received.setAttribute('aria-label', 'MarkerCam-Skizzen öffnen');
+        received.add(new Option('Foto-Skizzen öffnen …', ''));
+        const format = new Intl.DateTimeFormat('de-DE', {dateStyle: 'short', timeStyle: 'medium'});
+        for (const savedKey of photoDrafts) {
+          const time = photoDraftTime(savedKey);
+          const savedDraft = readTabletSketchDraft(savedKey);
+          if (savedKey !== key && Number.isSafeInteger(time) && time > 0 && time <= 8.64e15 && savedDraft?.sketch) {
+            received.add(new Option((savedKey.startsWith(modelPhotoPrefix) ? 'Modellfläche · ' : savedKey.startsWith(svgPhotoDraftPrefix) ? 'SVG · ' : (savedDraft.name || 'MarkerCam') + ' · ') + format.format(time), savedKey));
+          }
+        }
+        if (key !== TABLET_SKETCH_DRAFT_KEY) received.add(new Option('Standardentwurf', TABLET_SKETCH_DRAFT_KEY));
+        received.onchange = () => {
+          const selectedKey = received.value;
+          if (selectedKey) open(readTabletSketchDraft(selectedKey) ?? null, selectedKey);
+        };
+        if (received.options.length > 1) status.before(received);
+      }
       const draftId = photoDraftId;
       const writePhoto = saved => {
         void writeTabletSketchPhoto(key, saved ? {...saved, draftId} : null)
@@ -254,7 +325,10 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
       };
       photo = mountTabletSketchPhoto(dialog.querySelector('#sketch-board'), {
         pick: bridge.openSketchPhoto,
+        getSketch: () => editor.state()?.sketch,
         launchCutout: bridge.launchCutout,
+        markerCamTools: bridge.markerCamTools,
+        openInNewSketch: receiveInNewSketch,
         showStatus: message => { status.textContent = message; },
         hideDetails: () => layout?.showPanel(false),
         isThreePointCircle: () => dialog.querySelector('#sketch-tool')?.value === 'draw' &&
@@ -262,11 +336,20 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
         top: dialog.firstElementChild,
         onChange: writePhoto,
       });
-      status.before(photo.open, photo.cutout, photo.acceptShared, photo.dismissShared,
-        photo.toggle, photo.opacityControl, photo.loupeControl, photo.calibrate, photo.measure, photo.remove);
-      if (replacedDraft) writePhoto(null);
+      status.before(photo.open, photo.cutout, photo.receiveSetup, photo.acceptShared, photo.openNew, photo.dismissShared,
+        photo.toggle, photo.edit, photo.opacityControl, photo.loupeControl, photo.calibrate, photo.measure, photo.check, photo.remove);
+      Object.assign(fileTools, {
+        photo: photo.open, cutout: photo.cutout, acceptPhoto: photo.acceptShared, dismissPhoto: photo.dismissShared,
+        togglePhoto: photo.toggle, editPhoto: photo.edit, photoOpacity: photo.opacityControl, photoLoupe: photo.loupeControl,
+        calibratePhoto: photo.calibrate, measurePhoto: photo.measure, checkPhoto: photo.check, removePhoto: photo.remove,
+      });
+      if (imported?.photo) {
+        photo.importLayer(imported.photo);
+      } else if (replacedDraft) {
+        writePhoto(null);
+      }
       restoredPhoto = undefined;
-      if (!replace) {
+      if (!replace && !imported?.photo) {
         const openPhoto = photo;
         restoredPhoto = readTabletSketchPhoto(key, draftId).then(saved => openPhoto.restore(saved))
           .catch(() => toast('Fotovorlage konnte nicht aus dem Entwurf geladen werden.', true));
@@ -419,8 +502,15 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
             : await compute('preview', {sketch: state.sketch, frame});
           if (!isCurrent()) throw Error('Die Skizze wurde inzwischen geändert.');
           const body = parseCadProject(result.text).nodes.find((node) => node.id === result.target);
+          let partPhoto;
+          if (!frame && photoDraftPrefix(draftKey) === markerCamDraftPrefix) {
+            await restoredPhoto;
+            if (!isCurrent()) return;
+            const layer = photo?.surface();
+            if (layer) partPhoto = await makePartPhoto(layer, resolveCadSketch(state.sketch));
+          }
           await addTo3D({
-            body, meshes: result.meshes,
+            body, meshes: result.meshes, partPhoto,
             name: imported?.name || (isPracticing ? 'Übungsplatte' : 'Tablet-Skizze'),
             isCurrent,
           });
@@ -440,11 +530,51 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
       };
     }
     layout = mountTabletSketchLayout(dialog, header, {
+      fileTools,
       gestureSettings,
       transfer: transferControls,
       hiddenEdges,
       openPractice: session || faceDraft || bodyFace ? null : startPractice,
       isPracticing,
+      dimensionPrefs,
+      toolbarLayout,
+      openToolbarSettings,
+      refreshDimensions: () => editor.refreshDimensions(),
+      grouping(dissolve) {
+        try {
+          if (editor.groupGeometry(dissolve)) toast(dissolve ? 'Gruppe gelöst.' : 'Konturen gruppiert.');
+          else toast(dissolve ? 'Wähle eine Gruppe aus.' : 'Wähle mindestens zwei Konturen aus.', true);
+        } catch (error) { toast(error.message, true); }
+      },
+      clipboard: {
+        hasGeometry: () => !!copiedGeometry,
+        copy() {
+          const selection = editor.copyGeometry();
+          if (!selection) {
+            toast('Wähle einen Punkt oder ein Element der Kontur.', true);
+            return;
+          }
+          copiedGeometry = selection;
+          pasteCount = 0;
+          toast('Skizzengeometrie kopiert.');
+        },
+        paste() {
+          if (!copiedGeometry) return false;
+          const offset = (pasteCount + 1) * 10;
+          try {
+            editor.pasteGeometry(copiedGeometry, [offset, offset]);
+            pasteCount++;
+            return true;
+          } catch (error) {
+            toast(error.message, true);
+            return false;
+          }
+        },
+      },
+      editTool: {
+        get kind() { return editTool; },
+        setKind: (kind) => setEditTool(kind),
+      },
       setPenSurface: (bounds, mode) => bridge.sketchPenSurface?.(bounds, mode),
       setFingerMode(value) {
         try {
@@ -455,8 +585,11 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
         refreshGestures();
       },
     });
-    if (faceDraft?.name || bodyFace) dialog.querySelector('#tablet-sketch-title').textContent = imported.name;
+    if (faceDraft?.name || bodyFace || (photoDraftPrefix(key) === markerCamDraftPrefix && imported?.name)) dialog.querySelector('#tablet-sketch-title').textContent = imported.name;
     if (!dialog.open) dialog.showModal();
+    const editBoard = dialog.querySelector('#sketch-board');
+    if (removeBoardListeners) removeBoardListeners();
+    removeBoardListeners = installBoardEditListeners(editBoard);
     refreshGestures();
     if (session) {
       const targetLabel = document.createElement('p');
@@ -535,6 +668,7 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
       };
       showTarget();
       header.append(targetLabel, refresh, retry);
+      layout.addFileTools({refreshTarget: refresh, retryTransfer: retry});
       return;
     }
     if (isPracticing) endExercise = mountTabletSketchPractice(dialog, () => practice?.sketch, finishPractice);
@@ -561,6 +695,374 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
         status.textContent = error.message;
       }
     };
+
+    const TURN = 2 * Math.PI;
+
+    function circleThrough3(a, b, c) {
+      const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+      if (d === 0) return null;
+      const sq1 = a[0] * a[0] + a[1] * a[1];
+      const sq2 = b[0] * b[0] + b[1] * b[1];
+      const sq3 = c[0] * c[0] + c[1] * c[1];
+      const center = [
+        (sq1 * (b[1] - c[1]) + sq2 * (c[1] - a[1]) + sq3 * (a[1] - b[1])) / d,
+        (sq1 * (c[0] - b[0]) + sq2 * (a[0] - c[0]) + sq3 * (b[0] - a[0])) / d,
+      ];
+      return {center, radius: Math.hypot(a[0] - center[0], a[1] - center[1])};
+    }
+
+    function pointToSegmentDistance(p, a, b) {
+      const abx = b[0] - a[0];
+      const aby = b[1] - a[1];
+      const abLenSq = abx * abx + aby * aby;
+      let t = 0;
+      if (abLenSq > 0) t = ((p[0] - a[0]) * abx + (p[1] - a[1]) * aby) / abLenSq;
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+      return Math.hypot(p[0] - (a[0] + t * abx), p[1] - (a[1] + t * aby));
+    }
+
+    function pointInPolygon(p, polygon) {
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const yi = polygon[i][1];
+        const yj = polygon[j][1];
+        if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((polygon[j][0] - polygon[i][0]) * (p[1] - yi)) / (yj - yi) + polygon[i][0]) inside = !inside;
+      }
+      return inside;
+    }
+
+    function loopPolygonPoints(loop, elements) {
+      const points = [];
+      const byId = new Map(elements.map((element) => [element.id, element]));
+      for (const id of loop.elements) {
+        const element = byId.get(id);
+        if (!element) continue;
+        if (element.type === 'line') {
+          points.push([...element.start], [...element.end]);
+        } else if (element.type === 'circle') {
+          const center = element.center;
+          const radius = Number(element.diameter) / 2;
+          if (!center || !Number.isFinite(radius) || radius <= 0) continue;
+          for (let k = 0; k < 8; k += 1) {
+            const angle = (k * Math.PI) / 4;
+            points.push([center[0] + radius * Math.cos(angle), center[1] + radius * Math.sin(angle)]);
+          }
+        } else if (element.type === 'arc') {
+          const circle = circleThrough3(element.start, element.through, element.end);
+          if (!circle) {
+            points.push([...element.start], [...element.through], [...element.end]);
+            continue;
+          }
+          const startAngle = Math.atan2(element.start[1] - circle.center[1], element.start[0] - circle.center[0]);
+          const endAngle = Math.atan2(element.end[1] - circle.center[1], element.end[0] - circle.center[0]);
+          let sweep = endAngle - startAngle;
+          while (sweep > Math.PI) sweep -= TURN;
+          while (sweep < -Math.PI) sweep += TURN;
+          const steps = Math.max(4, Math.ceil(Math.abs(sweep) / 0.4));
+          for (let k = 0; k <= steps; k += 1) {
+            const angle = startAngle + (sweep * k) / steps;
+            points.push([circle.center[0] + circle.radius * Math.cos(angle), circle.center[1] + circle.radius * Math.sin(angle)]);
+          }
+        }
+      }
+      return points;
+    }
+
+    function distancePointToElement(p, element) {
+      if (element.type === 'line') return pointToSegmentDistance(p, element.start, element.end);
+      if (element.type === 'circle') {
+        const center = element.center;
+        const radius = Number(element.diameter) / 2;
+        if (!center || !Number.isFinite(radius) || radius <= 0) return Infinity;
+        return Math.abs(Math.hypot(p[0] - center[0], p[1] - center[1]) - radius);
+      }
+      if (element.type === 'arc') {
+        const circle = circleThrough3(element.start, element.through, element.end);
+        if (!circle) return Infinity;
+        return Math.abs(Math.hypot(p[0] - circle.center[0], p[1] - circle.center[1]) - circle.radius);
+      }
+      return Infinity;
+    }
+
+    function sketchTapTolerance() {
+      const ctm = editBoard.getScreenCTM();
+      const scale = ctm ? Math.max(Math.abs(ctm.a), Math.abs(ctm.d)) : 1;
+      return Math.max(4, 10 / scale);
+    }
+
+    function nearestSketchElement(p, types) {
+      const sketch = editor.state()?.sketch;
+      const elements = sketch?.elements ?? [];
+      const tol = sketchTapTolerance();
+      let best, bestDist = Infinity;
+      for (const element of elements) {
+        if (types && !types.includes(element.type)) continue;
+        const distance = distancePointToElement(p, element);
+        if (distance < bestDist && distance <= tol) {
+          bestDist = distance;
+          best = element;
+        }
+      }
+      return best;
+    }
+
+    function screenOf(p) {
+      const ctm = editBoard.getScreenCTM();
+      if (!ctm) return {x: 0, y: 0};
+      const sp = editBoard.createSVGPoint();
+      sp.x = p[0];
+      sp.y = p[1];
+      const screen = sp.matrixTransform(ctm);
+      return {x: screen.x, y: screen.y};
+    }
+
+    function screenToSketch(board, event) {
+      const ctm = board.getScreenCTM();
+      if (!ctm) return null;
+      const sp = board.createSVGPoint();
+      sp.x = event.clientX;
+      sp.y = event.clientY;
+      const user = sp.matrixTransform(ctm.inverse());
+      return [user.x, -user.y];
+    }
+
+    function dimensionAnchor(screen) {
+      if (!dimensionAnchorEl) {
+        dimensionAnchorEl = document.createElement('span');
+        dimensionAnchorEl.style.position = 'fixed';
+        dimensionAnchorEl.style.width = '0';
+        dimensionAnchorEl.style.height = '0';
+        dimensionAnchorEl.style.pointerEvents = 'none';
+        dimensionAnchorEl.style.opacity = '0';
+        document.body.append(dimensionAnchorEl);
+      }
+      dimensionAnchorEl.style.left = screen.x + 'px';
+      dimensionAnchorEl.style.top = screen.y + 'px';
+      return dimensionAnchorEl;
+    }
+
+    function removeOffsetBadge() {
+      offsetBadge?.remove();
+      offsetBadge = null;
+    }
+
+    function showOffsetBadge(p, signed) {
+      removeOffsetBadge();
+      const screen = screenOf(p);
+      const badge = document.createElement('div');
+      badge.className = 'tablet-sketch-offset-badge';
+      badge.textContent = formatOffsetBadge(signed);
+      badge.style.position = 'fixed';
+      badge.style.left = (screen.x + 10) + 'px';
+      badge.style.top = (screen.y + 10) + 'px';
+      badge.style.zIndex = '50';
+      badge.style.background = 'var(--panel, #fff)';
+      badge.style.border = '1px solid var(--border, #d7dce2)';
+      badge.style.borderRadius = '6px';
+      badge.style.padding = '2px 8px';
+      badge.style.fontSize = '13px';
+      badge.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.15)';
+      badge.onclick = (event) => {
+        event.stopPropagation();
+        const value = offsetDrag ? String(offsetDrag.signed) : String(signed);
+        openTabletDimensionPad({
+          anchor: dimensionAnchor(screen),
+          value,
+          caption: 'Konturversatz (mm)',
+          accept(distance) {
+            void applyOffset(distance);
+          },
+        });
+      };
+      dialog.append(badge);
+      offsetBadge = badge;
+    }
+
+    async function applyOffset(distance) {
+      const loopId = offsetLoopId;
+      if (!loopId) return;
+      const sketch = editor.state()?.sketch;
+      if (!sketch) return;
+      try {
+        const result = await controller.query('sketchOffset', {sketch, loopId, distance});
+        editor.applyOffsetContour(result.segments, {sourceLoopId: loopId, role: distance >= 0 ? 'outer' : 'hole'});
+        editor.refreshDimensions();
+        status.textContent = 'Kontur versetzt.';
+      } catch (error) {
+        toast(error.message, true);
+      } finally {
+        removeOffsetBadge();
+        offsetDrag = null;
+        offsetLoopId = null;
+        setEditTool(null);
+      }
+    }
+
+    function applyFilletAt(idA, idB, screen) {
+      openTabletDimensionPad({
+        anchor: dimensionAnchor(screen),
+        value: '2',
+        caption: 'Verrundungsradius (mm)',
+        accept(radius) {
+          try {
+            editor.applyFillet(idA, idB, radius);
+            editor.refreshDimensions();
+            status.textContent = 'Ecke verrundet.';
+          } catch (error) {
+            toast(error.message, true);
+          }
+          filletFirstId = null;
+          setEditTool(null);
+        },
+      });
+    }
+
+    function applyTrim(id, cutterId) {
+      try {
+        editor.trimEdge(id, cutterId);
+        editor.refreshDimensions();
+        status.textContent = 'Kante gestutzt.';
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+
+    function handleEditTap(p) {
+      const elements = (editor.state()?.sketch?.elements) ?? [];
+      if (editTool === 'fillet') {
+        const edge = nearestSketchElement(p, ['line']);
+        if (!edge) {
+          status.textContent = 'Gerade Kante antippen.';
+          return;
+        }
+        if (filletFirstId === null) {
+          filletFirstId = edge.id;
+          status.textContent = 'Zweite Kante der Ecke antippen.';
+          return;
+        }
+        if (edge.id === filletFirstId) {
+          status.textContent = 'Wähle eine andere Kante.';
+          return;
+        }
+        applyFilletAt(filletFirstId, edge.id, screenOf(p));
+        return;
+      }
+      if (editTool === 'trim') {
+        const edge = nearestSketchElement(p, ['line', 'arc', 'circle']);
+        if (!edge) {
+          status.textContent = 'Kante antippen.';
+          return;
+        }
+        if (trimFirstId === null) {
+          trimFirstId = edge.id;
+          status.textContent = 'Schnittkante antippen.';
+          return;
+        }
+        if (edge.id === trimFirstId) {
+          status.textContent = 'Wähle eine andere Kante als Schnittkante.';
+          return;
+        }
+        applyTrim(trimFirstId, edge.id);
+        trimFirstId = null;
+        setEditTool(null);
+        return;
+      }
+    }
+
+    function installBoardEditListeners(board) {
+      const down = (event) => {
+        if (board.dataset.photoCalibrating || editTool !== 'offset') return;
+        const p = screenToSketch(board, event);
+        if (!p) return;
+        const sketch = editor.state()?.sketch;
+        const loops = sketch?.loops ?? [];
+        const elements = sketch?.elements ?? [];
+        const tol = sketchTapTolerance();
+        let best, bestDist = Infinity;
+        for (const loop of loops) {
+          const polygon = loopPolygonPoints(loop, elements);
+          if (polygon.length < 3) continue;
+          let minDist = Infinity;
+          for (let i = 0; i < polygon.length; i += 1) {
+            const a = polygon[i];
+            const b = polygon[i === polygon.length - 1 ? 0 : i + 1];
+            const d = pointToSegmentDistance(p, a, b);
+            if (d < minDist) minDist = d;
+          }
+          if (minDist <= tol && minDist < bestDist) {
+            bestDist = minDist;
+            best = {loop, polygon};
+          }
+        }
+        if (!best) return;
+        offsetLoopId = best.loop.id;
+        const inside = pointInPolygon(p, best.polygon);
+        offsetDrag = {loopId: best.loop.id, start: p, current: p, signed: inside ? -bestDist : bestDist};
+        event.stopPropagation();
+        showOffsetBadge(p, offsetDrag.signed);
+      };
+      const move = (event) => {
+        if (!offsetDrag) return;
+        const p = screenToSketch(board, event);
+        if (!p) return;
+        const sketch = editor.state()?.sketch;
+        const loop = sketch?.loops?.find((l) => l.id === offsetDrag.loopId);
+        const elements = sketch?.elements ?? [];
+        const polygon = loop ? loopPolygonPoints(loop, elements) : [];
+        let signed = offsetDrag.signed;
+        if (polygon.length >= 3) {
+          let minDist = Infinity;
+          for (let i = 0; i < polygon.length; i += 1) {
+            const a = polygon[i];
+            const b = polygon[i === polygon.length - 1 ? 0 : i + 1];
+            const d = pointToSegmentDistance(p, a, b);
+            if (d < minDist) minDist = d;
+          }
+          if (minDist >= 0.2) signed = pointInPolygon(p, polygon) ? -minDist : minDist;
+        }
+        offsetDrag.current = p;
+        offsetDrag.signed = signed;
+        event.stopPropagation();
+        showOffsetBadge(p, signed);
+      };
+      const up = (event) => {
+        if (board.dataset.photoCalibrating) return;
+        if (editTool === 'offset') {
+          offsetDrag = null;
+          event.stopPropagation();
+          return;
+        }
+        if (editTool === 'fillet' || editTool === 'trim') {
+          const p = screenToSketch(board, event);
+          if (p) handleEditTap(p);
+          event.stopPropagation();
+        }
+      };
+      board.addEventListener('pointerdown', down, {capture: true});
+      board.addEventListener('pointermove', move, {capture: true});
+      board.addEventListener('pointerup', up, {capture: true});
+      return () => {
+        board.removeEventListener('pointerdown', down, {capture: true});
+        board.removeEventListener('pointermove', move, {capture: true});
+        board.removeEventListener('pointerup', up, {capture: true});
+        removeOffsetBadge();
+        offsetDrag = null;
+        offsetLoopId = null;
+      };
+    }
+
+    function setEditTool(kind) {
+      editTool = kind === editTool ? null : kind;
+      if (editTool !== 'fillet') filletFirstId = null;
+      if (editTool !== 'trim') trimFirstId = null;
+      if (editTool !== 'offset') {
+        removeOffsetBadge();
+        offsetDrag = null;
+        offsetLoopId = null;
+      }
+      if (editTool === null) status.textContent = '';
+    }
   }
 
   function refreshGestures() {
@@ -572,8 +1074,23 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
     layout?.update();
   }
 
-  return {open, refreshGestures, acceptsSharedPhoto: target => target === dialog && !!photo,
+  function receiveInNewSketch(result) {
+    const id = crypto.randomUUID();
+    const key = markerCamDraftPrefix + Date.now() + '-' + id;
+    open({sketch: emptyTabletSketch(), photoDraftId: id}, key);
+    saveDraft(editor.state().sketch);
+    photo.receive(result);
+    return true;
+  }
+
+  return {open, refreshGestures, startLayoutEditing: () => layout?.startLayoutEditing(),
+  acceptsSharedPhoto: target => target === dialog && !!photo,
   canSwitchDraft: target => target === dialog && !practice && !bodyFace,
+  openModelPhoto({sketch, frame}) {
+    const key = modelPhotoPrefix + Date.now() + '-' + crypto.randomUUID();
+    open({sketch, frame, name: 'Modellfläche'}, key, undefined, {replace: true});
+    layout?.showPanel(true);
+  },
   openAttached({attachment, loadHiddenEdges, save}) {
     const {origin, orientation} = attachment.workplane;
     const frame = new Matrix4().compose(
@@ -590,6 +1107,44 @@ export function createTabletSketch({bridge, toast, gestureSettings, openGestures
     open(draft, key);
   },
   async receiveSharedPhoto(result) {
+    if (result.markerCamGroup) {
+      // Preserve an open editor and its unsaved changes. main.js retries after close.
+      if (dialog.open) return false;
+      const entries = result.markerCamGroup;
+      await addTo3D({
+        markerCamScan: async (progress, check) => {
+          const items = markerCamGroup(entries);
+          const parts = [];
+          for (const item of items) {
+            check();
+            progress(parts.length + 1, items.length);
+            try {
+              const model = await compute('preview', {sketch:item.sketch});
+              const body = parseCadProject(model.text).nodes.find(node => node.id === model.target);
+              const partPhoto = item.photo && await makePartPhoto(item.photo, resolveCadSketch(item.sketch));
+              parts.push({body, meshes:model.meshes, name:item.name, partPhoto, offset:item.offset, qualityNote:item.qualityNote});
+            } catch (error) {
+              throw Error(item.name + ' · ' + error.message);
+            }
+          }
+          return {parts, commit: save => commitMarkerCamGroup(items, save),
+            warnings:items.filter(i => i.warning).map(i => i.number),
+            defaults:items.filter(i => i.defaultHeight).map(i => i.number)};
+        },
+        isCurrent: () => !dialog.open,
+      });
+      return true;
+    }
+    if (result.markerCamPart) {
+      const part = markerCamPart(result.markerCamPart, result.blob);
+      const id = crypto.randomUUID();
+      open({...part, photoDraftId: id}, markerCamDraftPrefix + Date.now() + '-' + id);
+      saveDraft(editor.state().sketch);
+      toast(part.notes, result.markerCamPart.warning || part.review);
+      dialog.querySelector('#tablet-sketch-title').textContent = part.name + ' · ' + part.sketch.loops.slice(1).length + ' Öffnungen';
+      return true;
+    }
+    if (result.markerCamAutoOpen || (result.markerCamRemote && !dialog.open)) return receiveInNewSketch(result);
     if (!dialog.open) open();
     const active = photo;
     if (!active) return false;

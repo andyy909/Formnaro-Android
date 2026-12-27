@@ -213,6 +213,54 @@ test('Android STEP bridge preserves bytes through the picker and export, includi
   }
 });
 
+test('Android binary exports stage exact byte ranges and release them on save, cancel and error', async () => {
+  const calls = [];
+  let failAppend = false;
+  const native = {
+    postMessage(data) {
+      const {id, action, args} = JSON.parse(data);
+      calls.push({action, args});
+      const result = action === 'fnpackBegin' ? {ok:true, sourceId:'temp'}
+        : action === 'fnpackAppend' && failAppend ? {ok:false, error:'Schreiben fehlgeschlagen'}
+        : action === 'saveBinaryExport' && args.format === 'glb' ? {ok:false} : {ok:true};
+      queueMicrotask(() => native.onmessage({data:JSON.stringify({id, result})}));
+    },
+  };
+  globalThis.window = {FormnaroNative:native};
+  globalThis.document = {documentElement:{classList:{add(){}}}};
+  try {
+    const {bridge} = await import('../src/platform.js?binary');
+    const bytes = Uint8Array.from({length:256 * 1024 + 7}, (_, i) => i % 251);
+    for (const format of ['glb', '3dm', 'fnpack']) {
+      calls.length = 0;
+      const part = bytes.subarray(3, -2);
+      const input = format === 'glb' ? part.slice().buffer : part;
+      const result = await bridge.saveBinaryExport('Teil', format, input);
+      assert.equal(result.ok, format !== 'glb');
+      assert.deepEqual(calls.map(c => c.action), [
+        'fnpackBegin', 'fnpackAppend', 'fnpackAppend',
+        format === 'fnpack' ? 'saveCadFnpack' : 'saveBinaryExport', 'fnpackRelease',
+      ]);
+      assert.deepEqual(calls.slice(1,3).map(c => c.args.offset), [0, 256 * 1024]);
+      assert.deepEqual(Buffer.concat(calls.slice(1,3).map(c => Buffer.from(c.args.base64, 'base64'))), Buffer.from(part));
+      assert.deepEqual(calls[3].args, {
+        name:'Teil', sourceId:'temp', ...(format === 'fnpack' ? {} : {format}),
+      });
+      assert.deepEqual(calls[4].args, {sourceId:'temp'});
+    }
+    calls.length = 0;
+    await assert.rejects(bridge.saveBinaryExport('Teil', 'exe', bytes), /Exportformat/);
+    await assert.rejects(bridge.saveBinaryExport('Teil', 'glb', new Uint8Array()), /Exportdaten/);
+    assert.equal(calls.length, 0);
+    failAppend = true;
+    await assert.rejects(bridge.saveBinaryExport('Teil', '3dm', bytes), /Schreiben fehlgeschlagen/);
+    assert.deepEqual(calls.map(c => c.action), ['fnpackBegin', 'fnpackAppend', 'fnpackRelease']);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
 test('Tablet round-trips Windows project formats 35–38 as OCAD and FNPACK', async () => {
   const service = createCadService({ oc: await loadOCCT({ print() {}, printErr() {} }) });
   try {

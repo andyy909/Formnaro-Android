@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {calibrateSketchPhoto, measureSketchPhoto} from '../src/tablet-sketch-photo-calibration.js';
+import {calibrateSketchPhoto, measureSketchPhoto, placeSketchPhoto} from '../src/tablet-sketch-photo-calibration.js';
+
+test('centres MarkerCam millimetres without shrinking larger images to fit', () => {
+  const view = {x: 10, y: -20, width: 100, height: 80};
+  const resized = {width: 1600, height: 479, metricWidthMm: 200, metricHeightMm: 60};
+  assert.deepEqual(placeSketchPhoto(view, resized), {
+    markerCamScale: true, bounds: {x: -40, y: -10, width: 200, height: 60},
+  });
+});
+
+test('fits ordinary photos and rejects incomplete or invalid metric dimensions', () => {
+  const view = {x: 10, y: -20, width: 100, height: 80};
+  for (const metadata of [{}, {metricWidthMm: 200}, {metricWidthMm: 200, metricHeightMm: -60}]) {
+    assert.deepEqual(placeSketchPhoto(view, {width: 800, height: 400, ...metadata}), {
+      markerCamScale: false, bounds: {x: 20, y: 0, width: 80, height: 40},
+    });
+  }
+});
 
 const bounds = Object.freeze({x: -10, y: 20, width: 120, height: 80});
 const first = Object.freeze([10, 30]);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {installTouchNavigation} from '../src/touch-navigation.js';
-import {gestureDefaults} from '../src/gesture-settings.js';
+import {createGestureSettings, gestureDefaults} from '../src/gesture-settings.js';
 function fixture(mode='edit',pivot,settings=gestureDefaults){
   globalThis.window=new EventTarget();const canvas=new EventTarget();canvas.clientHeight=700;canvas.setPointerCapture=()=>{};canvas.hasPointerCapture=()=>false;
   const camera=new THREE.PerspectiveCamera(38,1,.1,20000);camera.up.set(0,0,1);camera.position.set(100,-100,100);camera.lookAt(0,0,0);
@@ -104,4 +104,53 @@ test('three-finger tilt ignores a sideways swipe and respects its switch',()=>{
     assert.deepEqual(f.camera.position,initial);
     xs.forEach((x,i)=>f.input('pointerup',i+1,x+90,enabled?250:100));
   }
+});
+
+test('gestureDefaults enthält die neuen Optionen mit sicheren Standardwerten', () => {
+  assert.equal(gestureDefaults.tapUndoRedo, false);
+  assert.equal(gestureDefaults.angleGuide45, true);
+});
+
+let speicher = {};
+function speicherMock() {
+  speicher = {};
+  return {
+    getItem: key => speicher[key] ?? null,
+    setItem: (key, value) => { speicher[key] = String(value); },
+    removeItem: key => { delete speicher[key]; },
+  };
+}
+function leeren() {
+  Object.keys(speicher).forEach(key => delete speicher[key]);
+}
+
+test('gespeicherte Einstellungen werden geladen, fehlende Schlüssel behalten sichere Defaults', () => {
+  globalThis.localStorage = speicherMock();
+  leeren();
+  const leer = createGestureSettings();
+  assert.equal(leer.values.tapUndoRedo, false);
+  assert.equal(leer.values.angleGuide45, true);
+  assert.equal(leer.values.pan, true);
+
+  const erste = createGestureSettings();
+  erste.set('tapUndoRedo', true);
+  erste.set('angleGuide45', false);
+
+  const zweite = createGestureSettings();
+  assert.equal(zweite.values.tapUndoRedo, true);
+  assert.equal(zweite.values.angleGuide45, false);
+  assert.equal(zweite.values.pan, true);
+});
+
+test('reset() stellt die Defaults inklusive neuer Schlüssel wieder her', () => {
+  globalThis.localStorage = speicherMock();
+  leeren();
+  const s = createGestureSettings();
+  s.set('tapUndoRedo', true);
+  s.set('angleGuide45', false);
+  s.set('pan', false);
+  s.reset();
+  assert.equal(s.values.tapUndoRedo, false);
+  assert.equal(s.values.angleGuide45, true);
+  assert.equal(s.values.pan, true);
 });

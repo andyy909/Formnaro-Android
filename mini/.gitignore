@@ -7,6 +7,7 @@ dist-android/
 android/.gradle/
 android/build/
 android/app/build/
+android/markercam/build/
 android/local.properties
 android/*.jks
 

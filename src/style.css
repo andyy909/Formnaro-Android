@@ -43,3 +43,5 @@ dialog.cad-corner-dialog{position:fixed;inset:72px 16px auto auto;margin:0;max-w
 
 
 .cad-rotation-handle[data-rotation-view]{border-color:#4bacc4}
+.cad-align-markers .cad-align-rail{stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cad-align-markers .cad-align-leader{opacity:.45}

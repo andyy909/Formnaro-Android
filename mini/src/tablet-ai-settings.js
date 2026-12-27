@@ -29,6 +29,7 @@ export function mountTabletAiSettings(root, {bridge, desktop, toast} = {}) {
   let pollTimer = null;
   let polling = false;
   let statusGeneration = 0;
+  let modelRequest = 0;
 
   function el(tag, className, text, attrs) {
     const element = doc.createElement(tag);
@@ -115,7 +116,8 @@ export function mountTabletAiSettings(root, {bridge, desktop, toast} = {}) {
     const catalog = models && (!models.providerId || models.providerId === provider) ? models : null;
     const items = Array.isArray(catalog?.models) ? catalog.models : [];
     modelSelect.replaceChildren();
-    if (!settings?.model) {
+    const activeModel = items.some(item => item.id === settings?.model) ? settings.model : '';
+    if (!activeModel) {
       const placeholder = doc.createElement('option');
       placeholder.value = '';
       placeholder.textContent = 'Modell wählen …';
@@ -127,7 +129,7 @@ export function mountTabletAiSettings(root, {bridge, desktop, toast} = {}) {
       option.textContent = item.name || item.id;
       modelSelect.append(option);
     }
-    modelSelect.value = settings?.model ?? '';
+    modelSelect.value = activeModel;
     modelSelect.disabled = busy || !items.length || typeof desktop?.selectAIModel !== 'function';
     refresh.disabled = busy || typeof desktop?.getAIModels !== 'function';
 
@@ -138,8 +140,10 @@ export function mountTabletAiSettings(root, {bridge, desktop, toast} = {}) {
     renderAccount(provider);
 
     testConnection.disabled = busy || typeof desktop?.testAI !== 'function';
-    statusLine.textContent = message;
-    statusLine.className = `tablet-ai-message${messageError ? ' is-error' : ''}`;
+    const catalogError = catalog?.error && `Modellliste konnte nicht geladen werden: ${catalog.error}`;
+    const emptyChatGpt = provider === CHATGPT && catalog?.hasKey && !items.length;
+    statusLine.textContent = message || catalogError || (emptyChatGpt ? 'Für dieses Konto wurden keine Modelle angezeigt.' : '');
+    statusLine.className = `tablet-ai-message${messageError || (!message && catalogError) ? ' is-error' : ''}`;
   }
 
   function renderAccount(provider) {
@@ -151,7 +155,13 @@ export function mountTabletAiSettings(root, {bridge, desktop, toast} = {}) {
   function renderChatGpt() {
     const chatgpt = status?.chatgpt ?? {connected: false, pending: false, email: '', message: ''};
     if (chatgpt.pending) {
-      account.append(el('p', 'tablet-ai-state', 'Warte auf Anmeldung im Browser …'));
+      account.append(el('p', 'tablet-ai-state', chatgpt.callbackReceived
+        ? 'Rückmeldung erhalten. Formnaro prüft die Anmeldung …'
+        : 'Warte auf Anmeldung im Browser …'));
+      if (!chatgpt.callbackReceived) {
+        account.append(button('chatgpt-retry-browser', 'Neu starten und Browser wählen',
+          () => chatGptAction('aiChatGptLogin', {chooseBrowser: true, restart: true})));
+      }
       account.append(button('chatgpt-cancel', 'Abbrechen', () => chatGptAction('aiChatGptCancel')));
       return;
     }
@@ -163,6 +173,10 @@ export function mountTabletAiSettings(root, {bridge, desktop, toast} = {}) {
     }
     account.append(el('p', 'tablet-ai-state', chatgpt.message || 'Nicht angemeldet.'));
     account.append(button('chatgpt-login', 'Mit ChatGPT anmelden', () => chatGptAction('aiChatGptLogin')));
+    account.append(button('chatgpt-choose-browser', 'Browser wählen', () => chatGptAction('aiChatGptLogin', {chooseBrowser: true})));
+    if (chatgpt.registered) {
+      account.append(button('chatgpt-new-account', 'Anderes ChatGPT-Konto', () => chatGptAction('aiChatGptLogin', {newAccount: true})));
+    }
   }
 
   function renderKey(provider) {
@@ -215,11 +229,23 @@ export function mountTabletAiSettings(root, {bridge, desktop, toast} = {}) {
   }
 
   async function loadModels(refreshList) {
+    const request = ++modelRequest;
     if (typeof desktop?.getAIModels !== 'function') {
       models = null;
       return;
     }
-    models = await desktop.getAIModels({refresh: refreshList});
+    const catalog = await desktop.getAIModels({refresh: refreshList});
+    if (!disposed && request === modelRequest && (!catalog?.providerId || catalog.providerId === settings?.providerId)) {
+      models = catalog;
+    }
+  }
+
+  async function refreshChatGptModels(previousStatus) {
+    if (settings?.providerId !== CHATGPT || !previousStatus ||
+        previousStatus.chatgpt?.connected === status?.chatgpt?.connected) return;
+    models = null;
+    render();
+    await loadModels(true);
   }
 
   async function loadSettings() {
@@ -261,7 +287,9 @@ export function mountTabletAiSettings(root, {bridge, desktop, toast} = {}) {
         message = next.error || 'KI-Status nicht verfügbar.';
         messageError = true;
       } else if (next && typeof next === 'object') {
+        const previous = status;
         status = next;
+        await refreshChatGptModels(previous);
       }
     } catch (error) {
       if (!disposed && generation === statusGeneration) {
@@ -323,13 +351,16 @@ export function mountTabletAiSettings(root, {bridge, desktop, toast} = {}) {
     });
   }
 
-  function chatGptAction(action) {
+  function chatGptAction(action, options) {
     return run(async () => {
       if (typeof bridge?.[action] !== 'function') throw Error('ChatGPT ist hier nicht verfügbar.');
-      const result = await bridge[action]();
+      const result = await bridge[action](options);
       if (result?.ok === false) throw Error(result.error || 'ChatGPT-Aktion fehlgeschlagen.');
-      if (result?.chatgpt) setChatGpt(result.chatgpt);
-      else await loadStatus();
+      if (result?.chatgpt) {
+        const previous = status;
+        setChatGpt(result.chatgpt);
+        await refreshChatGptModels(previous);
+      } else await loadStatus();
     });
   }
 

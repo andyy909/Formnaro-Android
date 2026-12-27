@@ -11,6 +11,8 @@ export async function resolve(specifier, context, next) {
 }
 `));
 
+import { filterSketchDimensionEntries } from '../src/tablet-sketch-dimension-prefs.js';
+
 const { createSketchCanvasDimensions, dimensionLabel, layoutDimensionLabels, projectDimensions } =
   await import('../../src/sketch-canvas-dimensions.js');
 
@@ -200,4 +202,44 @@ test('Preview keeps delta labels accessible without resize and editable mode exp
   labels[0].dispatch('click');
   assert.deepEqual(edits.map(([key]) => key), ['dx']);
   assert.equal(edits[0][1], editable);
+});
+
+test('ohne Filter bleiben alle Maße einschließlich Radius erhalten', () => {
+  const board = fakeBoard();
+  const dimensions = createSketchCanvasDimensions(board, { edit() {} });
+  dimensions.render({
+    start: [0, 0], end: [40, 30],
+    values: { x: 40, y: 30, radius: 15, length: 50 },
+  });
+  const labels = renderedLabels(board);
+  const keys = labels.map((label) => label.dataset.sketchCanvasDimension).sort();
+  assert.deepEqual(keys, ['length', 'radius', 'x', 'y']);
+});
+
+test('Filter ohne Einträge leert das Canvas-Overlay durch clear()', () => {
+  const board = fakeBoard();
+  const dimensions = createSketchCanvasDimensions(board, {
+    edit() {},
+    filter: () => ({}),
+  });
+  dimensions.render({
+    start: [0, 0], end: [40, 30],
+    values: { x: 40, y: 30 },
+  });
+  assert.equal(board.children.length, 0, 'kein Overlay, weil der Filter alle Einträge entfernt hat');
+});
+
+test('Filter blendet nur den Radius aus: X, Y und Länge bleiben sichtbar', () => {
+  const board = fakeBoard();
+  const dimensions = createSketchCanvasDimensions(board, {
+    edit() {},
+    filter: (values) => filterSketchDimensionEntries(values, { showDimensions: true, showRadius: false }),
+  });
+  dimensions.render({
+    start: [0, 0], end: [40, 30],
+    values: { x: 40, y: 30, radius: 15, length: 50 },
+  });
+  const labels = renderedLabels(board);
+  const keys = labels.map((label) => label.dataset.sketchCanvasDimension).sort();
+  assert.deepEqual(keys, ['length', 'x', 'y']);
 });

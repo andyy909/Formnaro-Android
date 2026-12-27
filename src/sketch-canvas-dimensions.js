@@ -200,7 +200,7 @@ function isPoint(point) {
   return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite);
 }
 
-export function createSketchCanvasDimensions(board, { edit } = {}) {
+export function createSketchCanvasDimensions(board, { edit, language, filter } = {}) {
   const make = (tag, className) => {
     const node = board.ownerDocument.createElementNS(NS, tag);
     node.classList.add(className);
@@ -242,6 +242,14 @@ export function createSketchCanvasDimensions(board, { edit } = {}) {
 
   function render(measurement) {
     const { start, end, values } = measurement ?? {};
+    let displayValues = values;
+    if (filter) {
+      displayValues = filter(values ?? {}) ?? {};
+      if (Object.keys(displayValues).length === 0) {
+        clear();
+        return;
+      }
+    }
     const transform = board.getScreenCTM();
     if (!isPoint(start) || !isPoint(end) || !values || !transform
         || !(Math.abs(transform.a * transform.d - transform.b * transform.c) > Number.EPSILON)) {
@@ -262,10 +270,11 @@ export function createSketchCanvasDimensions(board, { edit } = {}) {
       transform.a * x - transform.c * y + transform.e - rect.left,
       transform.b * x - transform.d * y + transform.f - rect.top,
     ];
-    const data = projectDimensions(project(start), project(end), values, rect.width, rect.height);
+    const data = projectDimensions(project(start), project(end), displayValues, rect.width, rect.height);
     activeMeasurement = measurement;
     if (layer.parentNode !== board) board.append(layer);
-    const language = board.ownerDocument.documentElement.lang.startsWith('en') ? 'en' : 'de';
+    const documentLanguage = board.ownerDocument.documentElement.lang.startsWith('en') ? 'en' : 'de';
+    const labelLanguage = (language && (language.startsWith('en') ? 'en' : 'de')) || documentLanguage;
     const editable = Boolean(measurement.resize && edit);
     const placed = new Map();
     for (const [key, row] of rows) {
@@ -278,7 +287,7 @@ export function createSketchCanvasDimensions(board, { edit } = {}) {
       if (group.parentNode !== layer) layer.append(group);
       guides.setAttribute('d', annotation.guides);
       line.setAttribute('d', annotation.dimension);
-      const label = dimensionLabel(key, values[key], language);
+      const label = dimensionLabel(key, displayValues[key], labelLanguage);
       if (!label) {
         row.group.remove();
         continue;

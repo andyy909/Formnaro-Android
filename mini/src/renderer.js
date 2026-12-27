@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {topSurface} from './part-photo.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {matrixArray} from './engine/geometry.js';
@@ -135,7 +136,54 @@ export function createViewport(host,{select,selectMany,transformStart,transformE
     });
   }
   gizmo.addEventListener('mouseUp',()=>{if(!originals.length)return;const result=changes(originals.map(o=>o.id),gizmo.mode==='scale');originals=[];finishMove(result);});
-  function dispose(item){scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();item.edges.geometry.dispose();item.edges.material.dispose();if(item.box){scene.remove(item.box);item.box.dispose();}}
+  function removePhoto(item) {
+    if (!item.photo) return;
+    item.mesh.remove(item.photo);
+    item.photo.geometry.dispose();
+    item.photo.material.map.dispose();
+    item.photo.material.dispose();
+    item.photo = item.photoKey = null;
+  }
+  function syncPhoto(item,node) {
+    const p = node.partPhoto;
+    if (!p) return removePhoto(item);
+    const key = JSON.stringify([p.offset,p.extent,p.size,p.angle,node.photoRelief?.base]);
+    if (item.photo && (item.photoKey !== key || item.photoUrl !== p.url)) removePhoto(item);
+    if (!item.photo && p.visible && node.solid) {
+      const {positions,uv} = topSurface(item.data,p,node.photoRelief?.base);
+      if (!positions.length) return;
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      if (node.photoRelief) {
+        // Use the photograph at full brightness on top. Dim only projected vertical edges.
+        const colors=new Float32Array(positions.length).fill(1);
+        for(let i=0;i<positions.length;i+=9) {
+          const z=positions[i+2];
+          if (Math.abs(positions[i+5]-z)>1e-6 || Math.abs(positions[i+8]-z)>1e-6)
+            colors.fill(.48,i,i+9);
+        }
+        geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+      }
+      const texture = new THREE.TextureLoader().load(p.url, () => {
+        if (item.photo?.material.map === texture) {
+          item.photo.material.visible = true;
+          draw();
+        }
+      });
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(8,renderer.capabilities.getMaxAnisotropy());
+      const material = new THREE.MeshBasicMaterial({map:texture, visible:false,vertexColors:!!node.photoRelief,
+        alphaTest:.35, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1,
+        toneMapped:false, side:THREE.DoubleSide});
+      item.photo = new THREE.Mesh(geometry,material);
+      item.photoKey = key;
+      item.photoUrl = p.url;
+      item.mesh.add(item.photo);
+    }
+    if (item.photo) item.photo.visible = p.visible && node.solid;
+  }
+  function dispose(item){removePhoto(item);scene.remove(item.mesh);item.mesh.geometry.dispose();item.mesh.material.dispose();item.edges.geometry.dispose();item.edges.material.dispose();if(item.box){scene.remove(item.box);item.box.dispose();}}
   function bufferGeometry(data){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(data.verts,3));g.setIndex(data.triangles);g.computeVertexNormals();g.computeBoundingBox();return g;}
   function sync(nextNodes,geometryData){
     nodes=nextNodes;const ids=new Set(nodes.map(n=>n.id));for(const[id,item]of objects)if(!ids.has(id)){dispose(item);objects.delete(id);}
@@ -146,6 +194,7 @@ export function createViewport(host,{select,selectMany,transformStart,transformE
         const mesh=new THREE.Mesh(geometry,material);mesh.userData.id=node.id;mesh.rotation.order='ZYX';mesh.matrixAutoUpdate=false;
         const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry,28),new THREE.LineBasicMaterial({color:'#344c60',transparent:true,opacity:.28}));mesh.add(edges);scene.add(mesh);item={mesh,edges,data};objects.set(node.id,item);
       }
+      syncPhoto(item,node);
       item.mesh.material.color.set(node.solid?node.color:'#7293a8');item.mesh.material.transparent=!node.solid;item.mesh.material.opacity=node.solid?1:.33;item.mesh.material.depthWrite=node.solid;
     }restore();updateSelection(selected,nodes);draw();
   }
@@ -373,7 +422,26 @@ export function createViewport(host,{select,selectMany,transformStart,transformE
   const resize=new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);draw();});resize.observe(host);
   function fit(view){
     const b=new THREE.Box3();for(const item of objects.values())if(item.mesh.visible)b.union(new THREE.Box3().setFromObject(item.mesh));if(b.isEmpty())b.setFromCenterAndSize(new THREE.Vector3(0,0,10),new THREE.Vector3(90,90,30));
-    const center=b.getCenter(new THREE.Vector3()),size=b.getSize(new THREE.Vector3()),distance=Math.max(70,size.length()*1.65),direction=view==='top'?new THREE.Vector3(0,-.001,1):new THREE.Vector3(1,-1.4,1.15).normalize();orbit.target.copy(center);camera.position.copy(center).addScaledVector(direction,distance);camera.far=Math.max(20000,distance*10);camera.updateProjectionMatrix();orbit.update();draw();
+    const center=b.getCenter(new THREE.Vector3()),size=b.getSize(new THREE.Vector3());
+    const top = view === 'top' || view === 'scan';
+    const direction = top ? new THREE.Vector3(0,-.001,1).normalize() : new THREE.Vector3(1,-1.4,1.15).normalize();
+    let distance = Math.max(70,size.length()*1.65);
+    if (view === 'scan' || nodes.filter(n => n.partPhoto && !n.hidden).length > 1) {
+      // Project the whole bounding box onto the camera axes. The sidebar can
+      // make the viewport narrower than half its height on a portrait tablet.
+      const {width,height} = host.getBoundingClientRect();
+      const aspect = width && height ? width / height : camera.aspect;
+      const right = direction.clone().cross(camera.up).normalize();
+      const up = right.clone().cross(direction);
+      const half = axis => (Math.abs(axis.x)*size.x + Math.abs(axis.y)*size.y + Math.abs(axis.z)*size.z)/2;
+      const visible = Math.max(half(right)/aspect,half(up));
+      distance = Math.max(70, half(direction) + visible*1.25/Math.tan(camera.fov*Math.PI/360));
+    }
+    orbit.target.copy(center);
+    camera.position.copy(center).addScaledVector(direction,distance);
+    camera.far=Math.max(20000,distance*10);
+    camera.updateProjectionMatrix();
+    orbit.update();draw();
   }
   function bounds(ids){
     return ids.map(id=>{const item=objects.get(id);if(!item)throw Error('Teilgrenzen fehlen.');const box=new THREE.Box3(),v=new THREE.Vector3();for(let i=0;i<item.data.verts.length;i+=3)box.expandByPoint(v.fromArray(item.data.verts,i).applyMatrix4(item.mesh.matrixWorld));return {id,min:box.min.toArray(),max:box.max.toArray()};});

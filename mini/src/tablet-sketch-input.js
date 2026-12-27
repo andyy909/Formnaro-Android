@@ -2,13 +2,22 @@ import {recognizeTabletSketchCircle} from './tablet-sketch-circle.js';
 import {recognizeTabletSketchLine, tabletPenLineDirection} from './tablet-sketch-line.js';
 import {recognizeTabletSketchSlot} from './tablet-sketch-slot.js';
 import {createFingerCrosshair, fingerCrosshairShift} from './tablet-sketch-crosshair.js';
+import {recognizeTabletSketchArc} from './tablet-sketch-arc.js';
+import {tabletPenAngleGuide} from './tablet-sketch-guides.js';
+import {createMultiFingerTapDetector} from './tablet-sketch-tap-undo.js';
 
 const recognitionTool = 'recognize-pen';
 const penHoldMilliseconds = 300;
 const penHoldTolerance = 4;
 const penLiftTolerance = 7;
+const stylusHoldTolerance = 8;
+const stylusLiftTolerance = 12;
+const frameTapTime = 320;
+const frameTapDistance = 20;
+const frameDragDistance = 5;
+const TURN = 2 * Math.PI;
 
-export function connectTabletSketchInput({board, point, camera, draw, snap, snapTarget, toolControl, acceptPenShape, undo, fingerDrawing, gestureSettings = () => ({pan: true, zoom: true})}) {
+export function connectTabletSketchInput({board, point, camera, draw, snap, snapTarget, snapContext, toolControl, acceptPenShape, selectFrame, undo, redo, fingerDrawing, gestureSettings = () => ({pan: true, zoom: true})}) {
   const down = board.onpointerdown;
   const move = board.onpointermove;
   const up = board.onpointerup;
@@ -22,6 +31,12 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
   let directTrace = null;
   let penFeedback = null;
   let penDirection = null;
+  let penGuide = null;
+  let frame = null;
+  let frameArmed = false;
+  let previousTap = null;
+  let selectionPress = null;
+  let tapDetector = null;
   let penOfferRevision = 0;
   let updateFeedback = () => {};
   const fingerTools = new Set(['draw', 'select', 'move', 'scale']);
@@ -261,9 +276,18 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
     directTrace = null;
   }
 
+  function clearPenGuide() {
+    if (penGuide) {
+      penGuide.line.remove();
+      penGuide.label.remove();
+      penGuide = null;
+    }
+  }
+
   function cancelDrawing(event) {
     if (drawing === null) return;
     clearDirectTrace();
+    clearPenGuide();
     if (penStroke) {
       clearTimeout(penStroke.holdTimer);
       penStroke.line.remove();
@@ -279,10 +303,35 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
     return Math.hypot(x - anchorX, y - anchorY) <= tolerance;
   }
 
+  function setFrameArmed(armed) {
+    frameArmed = armed;
+    if (armed) board.dataset.frameArmed = 'true';
+    else delete board.dataset.frameArmed;
+  }
+
+  function clearFrame() {
+    frame?.outline.remove();
+    frame = null;
+    previousTap = selectionPress = null;
+    setFrameArmed(false);
+  }
+
+  function paintFrame(event) {
+    frame.moved ||= !closeTo([event.clientX, event.clientY], frame.screen, frameDragDistance);
+    if (!frame.moved) return;
+    const [x, y] = point(event), [left, top] = frame.point;
+    frame.outline.setAttribute('x', Math.min(left, x));
+    frame.outline.setAttribute('y', -Math.max(top, y));
+    frame.outline.setAttribute('width', Math.abs(x - left));
+    frame.outline.setAttribute('height', Math.abs(y - top));
+    if (frame.outline.parentNode !== board) board.append(frame.outline);
+  }
+
   function clearPenFeedback() {
     penFeedback?.stroke.line.remove();
     penFeedback?.proposal?.element.remove();
     penFeedback = null;
+    clearPenGuide();
     updateFeedback();
   }
 
@@ -305,21 +354,26 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
 
   function finishPenStroke(event, commit) {
     const stroke = penStroke;
-    const {preview, holdAnchor} = stroke;
+    const stylus = stroke.pointerType === 'pen';
+    const proposal = stroke.preview ?? (commit ? recognizePenShape(stroke) : null);
+    const heldAtLift = stroke.preview && closeTo([event.clientX, event.clientY], stroke.holdAnchor, penLiftTolerance);
     cancelDrawing(event);
-    if (commit && preview && closeTo([event.clientX, event.clientY], holdAnchor, penLiftTolerance)
-        && acceptShape(preview.shape)) return;
+    // A real pen-up in recognition mode confirms once. Its reported position
+    // can jump when the pen transitions from contact to hover.
+    if (commit && proposal && (stylus || heldAtLift) && acceptShape(proposal.shape)) return;
     if (stroke.points.length < 2) return;
-    const proposal = preview ?? (commit ? recognizePenShape(stroke) : null);
     stroke.line.classList.add('tablet-pen-retained');
-    penFeedback = {stroke, proposal};
+    penFeedback = {stroke, proposal: stylus ? null : proposal};
     restorePenOverlays();
     updateFeedback();
   }
 
   function schedulePenPreview(stroke, screenPoint) {
     const anchor = stroke.holdAnchor;
-    if (anchor && closeTo(screenPoint, anchor, penHoldTolerance)) return;
+    // Keep an on-screen stylus preview through tip motion during lift-off.
+    const tolerance = stroke.pointerType === 'pen'
+      ? (stroke.preview ? stylusLiftTolerance : stylusHoldTolerance) : penHoldTolerance;
+    if (anchor && closeTo(screenPoint, anchor, tolerance)) return;
     stroke.holdAnchor = screenPoint;
     clearTimeout(stroke.holdTimer);
     stroke.preview?.element.remove();
@@ -329,6 +383,48 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
       stroke.preview = recognizePenShape(stroke);
       if (stroke.preview) board.append(stroke.preview.element);
     }, penHoldMilliseconds);
+  }
+
+  function updatePenGuide(event) {
+    clearPenGuide();
+    if (!penStroke || penStroke.points.length < 2) return;
+    const settings = gestureSettings();
+    if (settings.angleGuide45 === false) return;
+    const context = snapContext?.() ?? {};
+    const start = sketchPoint(penStroke.points[0]);
+    const end = sketchPoint([event.clientX, event.clientY]);
+    const guide = tabletPenAngleGuide({
+      start,
+      end,
+      lines: context.lines,
+      circles: context.circles,
+      arcs: context.arcs,
+      enable45: settings.angleGuide45 !== false,
+    });
+    if (!guide) return;
+    const line = document.createElementNS(board.namespaceURI, 'line');
+    line.setAttribute('x1', start[0]);
+    line.setAttribute('y1', -start[1]);
+    line.setAttribute('x2', guide.point[0]);
+    line.setAttribute('y2', -guide.point[1]);
+    line.setAttribute('stroke', '#007c88');
+    line.setAttribute('stroke-width', '1.5');
+    line.setAttribute('stroke-dasharray', '3 3');
+    line.setAttribute('opacity', '.6');
+    line.setAttribute('vector-effect', 'non-scaling-stroke');
+    line.setAttribute('pointer-events', 'none');
+    line.classList.add('tablet-pen-guide-line');
+    const label = document.createElementNS(board.namespaceURI, 'text');
+    label.textContent = guide.label;
+    label.setAttribute('x', guide.point[0]);
+    label.setAttribute('y', -guide.point[1]);
+    label.setAttribute('fill', '#007c88');
+    label.setAttribute('font-size', '12');
+    label.setAttribute('pointer-events', 'none');
+    label.classList.add('tablet-pen-guide-label');
+    board.append(line);
+    board.append(label);
+    penGuide = {line, label};
   }
 
   function sketchPoint([clientX, clientY]) {
@@ -372,12 +468,51 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
     }
 
     const circle = recognizeTabletSketchCircle(points);
-    if (!circle) return null;
-    const originalCenter = sketchPoint(circle.center);
-    const edge = sketchPoint([circle.center[0] + circle.radius, circle.center[1]]);
-    const radius = Math.hypot(edge[0] - originalCenter[0], edge[1] - originalCenter[1]);
-    const center = snap(originalCenter, [], pointerType);
-    return penPreview({type: 'circle', center, radius}, {cx: center[0], cy: -center[1], r: radius});
+    if (circle) {
+      const originalCenter = sketchPoint(circle.center);
+      const edge = sketchPoint([circle.center[0] + circle.radius, circle.center[1]]);
+      const radius = Math.hypot(edge[0] - originalCenter[0], edge[1] - originalCenter[1]);
+      const center = snap(originalCenter, [], pointerType);
+      return penPreview({type: 'circle', center, radius}, {cx: center[0], cy: -center[1], r: radius});
+    }
+
+    const arc = recognizeTabletSketchArc(points);
+    if (arc) {
+      const start = sketchPoint(arc.start);
+      const mid = sketchPoint(arc.mid);
+      const end = sketchPoint(arc.end);
+      const center = sketchPoint(arc.center);
+      const radius = Math.hypot(start[0] - center[0], start[1] - center[1]);
+      const cx = arc.center[0];
+      const cy = arc.center[1];
+      const a0 = Math.atan2(arc.start[1] - cy, arc.start[0] - cx);
+      const am = Math.atan2(arc.mid[1] - cy, arc.mid[0] - cx);
+      const a1 = Math.atan2(arc.end[1] - cy, arc.end[0] - cx);
+      let d1 = am - a0;
+      while (d1 > Math.PI) d1 -= TURN;
+      while (d1 < -Math.PI) d1 += TURN;
+      let d2 = a1 - am;
+      while (d2 > Math.PI) d2 -= TURN;
+      while (d2 < -Math.PI) d2 += TURN;
+      const travel = d1 + d2;
+      const largeArc = Math.abs(travel) > Math.PI ? 1 : 0;
+      const sweepFlag = travel > 0 ? 1 : 0;
+      const d = `M ${start[0]} ${-start[1]} A ${radius} ${radius} 0 ${largeArc} ${sweepFlag} ${end[0]} ${-end[1]}`;
+      const element = document.createElementNS(board.namespaceURI, 'path');
+      element.classList.add('tablet-pen-preview');
+      element.setAttribute('d', d);
+      element.setAttribute('fill', 'none');
+      element.setAttribute('stroke', '#007c88');
+      element.setAttribute('stroke-width', '2.5');
+      element.setAttribute('stroke-linecap', 'round');
+      element.setAttribute('stroke-linejoin', 'round');
+      element.setAttribute('vector-effect', 'non-scaling-stroke');
+      element.setAttribute('pointer-events', 'none');
+      element.setAttribute('stroke-dasharray', '7 4');
+      return {element, shape: {type: 'arc', start, mid, end}};
+    }
+
+    return null;
   }
 
   function createTrace(className) {
@@ -405,6 +540,7 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
   }
 
   function restorePenOverlays() {
+    if (frame?.moved && frame.outline.parentNode !== board) board.append(frame.outline);
     if (directTrace && directTrace.parentNode !== board) board.append(directTrace);
     if (crosshairOverlay && crosshairOverlay.parentNode !== board) board.append(crosshairOverlay);
     const stroke = penStroke ?? penFeedback?.stroke;
@@ -459,11 +595,12 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
       status.textContent = type ? 'Stiftvorschlag bereit.'
         : penFeedback ? 'Freihandspur bleibt zur Orientierung sichtbar. Zeichne erneut.'
         : penDirection ? 'Ausrichtung der Linie festlegen?'
-        : 'Linie, Kreis oder Langloch zeichnen. Für die Vorschau kurz halten und zum Übernehmen abheben.';
+        : 'Linie, Bogen, Kreis oder Langloch zeichnen. Für die Vorschau kurz halten und zum Übernehmen abheben.';
       action.hidden = !penFeedback && !penDirection;
       skip.hidden = !penDirection || !!penFeedback;
       if (penFeedback) action.textContent = type === 'line' ? 'Linie übernehmen'
-        : type === 'circle' ? 'Kreis übernehmen' : type === 'slot' ? 'Langloch übernehmen' : 'Spur ausblenden';
+        : type === 'circle' ? 'Kreis übernehmen' : type === 'slot' ? 'Langloch übernehmen'
+        : type === 'arc' ? 'Bogen übernehmen' : 'Spur ausblenden';
       else if (penDirection) action.textContent = penDirection.direction === 'horizontal'
         ? 'Waagerecht setzen' : 'Senkrecht setzen';
     };
@@ -485,6 +622,7 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
       }
     }, options);
     toolControl.addEventListener('change', () => {
+      clearFrame();
       if (crosshairPointerId !== null) stopFingerCrosshair();
       touches.clear();
       const recognizing = toolControl.value === recognitionTool;
@@ -493,7 +631,10 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
         clearPenFeedback();
         clearPenDirection();
       }
-      hint.hidden = !recognizing;
+      if (hint.hidden === recognizing) {
+        hint.hidden = !recognizing;
+        draw();
+      }
     }, options);
     const redraw = new MutationObserver(() => {
       restorePenOverlays();
@@ -507,6 +648,7 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
   }
 
   board.onpointerdown = event => {
+    if (frame) return;
     if (event.pointerType === 'touch') {
       event.preventDefault();
       const viewing = toolControl?.value === 'pan';
@@ -514,6 +656,11 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
       if (drawing?.pointerType === 'pen') return;
       touches.set(event.pointerId, event);
       board.setPointerCapture(event.pointerId);
+      if (board.dataset.photoCalibrating) tapDetector?.cancel();
+      else if (drawing === null && gestureSettings().tapUndoRedo === true) {
+        if (!tapDetector) tapDetector = createMultiFingerTapDetector();
+        tapDetector.down({id: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY, time: event.timeStamp});
+      }
       if (touches.size > 1) {
         if (crosshairPointerId !== null) stopFingerCrosshair(event);
         if (drawing?.pointerType === 'touch') cancelDrawing(event);
@@ -523,6 +670,29 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
     }
     if (event.pointerType === 'pen' && crosshairPointerId !== null) stopFingerCrosshair(event);
     if (drawing !== null) return;
+    const pointer = [event.clientX, event.clientY];
+    const selecting = selectFrame && toolControl?.value === 'select' && event.pointerType === 'pen'
+      && event.button === 0 && !event.altKey && !(event.buttons & 2) && !board.dataset.photoCalibrating;
+    if (selecting) {
+      const recentTap = previousTap && event.timeStamp - previousTap.time >= 0
+        && event.timeStamp - previousTap.time <= frameTapTime && closeTo(pointer, previousTap.point, frameTapDistance);
+      if (frameArmed || recentTap) {
+        const outline = document.createElementNS(board.namespaceURI, 'rect');
+        outline.classList.add('tablet-sketch-frame');
+        outline.setAttribute('vector-effect', 'non-scaling-stroke');
+        frame = { id: event.pointerId, point: point(event), screen: pointer, outline, moved: false };
+        previousTap = null;
+        setFrameArmed(false);
+        event.preventDefault();
+        board.setPointerCapture(event.pointerId);
+        return;
+      }
+      selectionPress = { screen: pointer, time: event.timeStamp };
+    } else clearFrame();
+    if (event.pointerType !== 'touch' && gestureSettings().tapUndoRedo === true) {
+      if (!tapDetector) tapDetector = createMultiFingerTapDetector();
+      tapDetector.down({id: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY, time: event.timeStamp});
+    }
     const pointDrag = !!toolControl && event.pointerType === 'pen'
       && (event.altKey || (event.buttons & 2) !== 0) && (event.button === 0 || event.pressure > 0);
     if (!pointDrag && event.button !== 0 && event.button !== 1) return;
@@ -553,7 +723,14 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
   };
 
   board.onpointermove = event => {
+    if (frame) {
+      if (frame.id === event.pointerId) paintFrame(event);
+      return;
+    }
     if (event.pointerId === drawing?.pointerId) {
+      if (selectionPress && !closeTo([event.clientX, event.clientY], selectionPress.screen, frameDragDistance)) {
+        selectionPress = null;
+      }
       if (touches.has(event.pointerId)) touches.set(event.pointerId, event);
       moveFingerCrosshair(event);
       const shift = drawing.fingerCrosshair ? currentFingerShift() : null;
@@ -562,6 +739,7 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
         for (const sample of event.getCoalescedEvents?.() ?? []) appendPenPoint(sample);
         appendPenPoint(event);
         restorePenOverlays();
+        updatePenGuide(event);
       } else {
         move.call(board, gesture);
         if (directTrace) {
@@ -575,6 +753,9 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
         if (shift) paintFingerCrosshair();
       }
     } else if (touches.has(event.pointerId)) {
+      if (drawing === null && gestureSettings().tapUndoRedo === true && tapDetector) {
+        tapDetector.move({id: event.pointerId, x: event.clientX, y: event.clientY});
+      }
       const previous = twoFingers();
       touches.set(event.pointerId, event);
       const next = twoFingers();
@@ -596,6 +777,14 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
   };
 
   board.onpointerup = event => {
+    if (frame?.id === event.pointerId) {
+      paintFrame(event);
+      const { moved, point: first } = frame;
+      clearFrame();
+      if (moved) selectFrame(first, point(event));
+      else setFrameArmed(true);
+      return;
+    }
     touches.delete(event.pointerId);
     let shift = null;
     if (event.pointerId === crosshairPointerId) {
@@ -605,7 +794,16 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
       crosshairPointerId = null;
       fingerCrosshair.up();
     }
+    if (drawing === null && event.pointerType === 'touch' && gestureSettings().tapUndoRedo === true && tapDetector) {
+      const result = tapDetector.up({id: event.pointerId, time: event.timeStamp});
+      if (result === 'undo') undo?.();
+      else if (result === 'redo') redo?.();
+    }
     if (event.pointerId !== drawing?.pointerId) return;
+    previousTap = selectionPress && event.timeStamp - selectionPress.time <= frameTapTime
+      && closeTo([event.clientX, event.clientY], selectionPress.screen, frameDragDistance)
+      ? { point: [event.clientX, event.clientY], time: event.timeStamp } : null;
+    selectionPress = null;
     const gesture = drawing.fingerCrosshair ? shiftedPointer(event, shift ?? currentFingerShift()) : event;
     if (penStroke) {
       finishPenStroke(gesture, true);
@@ -617,16 +815,20 @@ export function connectTabletSketchInput({board, point, camera, draw, snap, snap
   };
 
   function interruptPointer(event) {
+    if (frame?.id === event.pointerId) clearFrame();
     touches.delete(event.pointerId);
+    if (event.pointerType === 'touch' && tapDetector) tapDetector.cancel();
     if (event.pointerId === crosshairPointerId) {
       crosshairPointerId = null;
       fingerCrosshair.cancel();
     }
     if (event.pointerId !== drawing?.pointerId) return;
+    clearFrame();
     if (penStroke) finishPenStroke(event, false);
     else cancelDrawing(event);
   }
   board.onpointercancel = interruptPointer;
+  board.addEventListener('keydown', event => { if (event.key === 'Escape') clearFrame(); }, options);
   board.addEventListener('contextmenu', event => {
     if (toolControl && event.pointerType === 'pen') event.preventDefault();
   }, options);

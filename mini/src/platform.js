@@ -10,6 +10,27 @@ function call(action,args={}){return new Promise((resolve,reject)=>{const id=++s
 export function toBase64(buffer){const bytes=new Uint8Array(buffer);let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary);}
 export function fromBase64(text){return Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer;}
 function checked(text){decodeProject(text);return text;}
+// Use the same private, chunked staging area as STEP imports and CAD packages.
+async function saveBinaryExport(name, format, bytes) {
+  if (!['3dm', 'glb', 'fnpack'].includes(format)) throw Error('Unbekanntes Exportformat.');
+  if (bytes instanceof ArrayBuffer) bytes = new Uint8Array(bytes);
+  if (!(bytes instanceof Uint8Array) || !bytes.length) throw Error('Keine Exportdaten vorhanden.');
+  if (bytes.length > 64 * 1024 * 1024) throw Error('Exportdatei ist größer als 64 MiB.');
+  const {ok, sourceId, error} = await bridge.fnpackBegin();
+  if (!ok || !sourceId) throw Error(error || 'Export konnte nicht vorbereitet werden.');
+  try {
+    const chunk = 256 * 1024;
+    for (let offset = 0; offset < bytes.length; offset += chunk) {
+      const result = await bridge.fnpackAppend(sourceId, offset, bytes.subarray(offset, offset + chunk));
+      if (!result.ok) throw Error(result.error || 'Exportdatei konnte nicht vorbereitet werden.');
+    }
+    return await (format === 'fnpack'
+      ? bridge.saveCadFnpack(name, sourceId)
+      : call('saveBinaryExport', {name, format, sourceId}));
+  } finally {
+    await bridge.fnpackRelease(sourceId);
+  }
+}
 async function openGeometry(action) {
   const result = await call(action);
   if (result.ok && result.format === 'step' && result.sourceId) {
@@ -41,15 +62,24 @@ async function openGeometry(action) {
 async function readSketchPhoto(action) {
   const result = await call(action);
   if (!result.ok || result.empty) return result;
-  const {base64, mime, width, height} = result;
+  const {base64, mime, width, height, metricWidthMm, metricHeightMm, markerCamRemote, markerCamAutoOpen} = result;
+  if (result.markerCamGroup) {
+    return {ok: true, markerCamGroup: result.markerCamGroup.map(({webp, ...geometry}) => ({
+      ...geometry, blob: webp == null ? undefined : new Blob([fromBase64(webp)], {type:'image/webp'}),
+    }))};
+  }
+  if (result.markerCamPart && !base64) return {ok: true, markerCamPart: result.markerCamPart};
   if (!base64 || !['image/png', 'image/jpeg'].includes(mime)
       || ![width, height].every(size => Number.isInteger(size) && size > 0 && size <= 1600)) {
     throw Error('Ungültige Fotovorlage.');
   }
-  return {ok: true, width, height, blob: new Blob([fromBase64(base64)], {type: mime})};
+  return {ok: true, width, height, metricWidthMm, metricHeightMm, markerCamRemote: markerCamRemote === true,
+    markerCamPart: result.markerCamPart, markerCamAutoOpen: markerCamAutoOpen === true,
+    blob: new Blob([fromBase64(base64)], {type: mime})};
 }
 export const bridge=android?{
   android:true,
+  drawingDisplayScale:()=>call('drawingDisplayScale'),
   showAppInfo:()=>call('appInfo'),
   setAppearance:dark=>call('appearance',{dark}),
   restore:()=>call('restore'),
@@ -69,6 +99,7 @@ export const bridge=android?{
   fnpackAppend:(sourceId,offset,bytes)=>call('fnpackAppend',{sourceId,offset,base64:toBase64(bytes)}),
   fnpackRelease:sourceId=>call('fnpackRelease',{sourceId}),
   saveCadFnpack:(name,sourceId)=>call('saveCadFnpack',{name,sourceId}),
+  saveBinaryExport,
   pcTransferPair:(code,remember)=>call('pcTransferPair',{code,remember}),
   pcTransferKnown:()=>call('pcTransferKnown'),
   pcTransferReconnect:(id,host)=>call('pcTransferReconnect',{id,host}),
@@ -101,6 +132,7 @@ export const bridge=android?{
   openTabletSketch:()=>call('openTabletSketch'),
   openSketchPhoto:()=>readSketchPhoto('openSketchPhoto'),
   launchCutout:()=>call('launchCutout'),
+  markerCamTools:()=>call('markerCamTools'),
   takeSharedSketchPhoto:()=>readSketchPhoto('takeSharedSketchPhoto'),
   saveTabletSketch:text=>call('saveTabletSketch',{text}),
   openImport:()=>openGeometry('openImport'),
@@ -115,6 +147,7 @@ export const bridge=android?{
   libraryUpdate:value=>call('libraryUpdate',value),
   recentList:()=>call('recentList'),
   recentOpen:id=>call('recentOpen',{id}),
+  exampleOpen:id=>call('exampleOpen',{id}),
   recentImage:(id,image)=>call('recentImage',{id,image}),
   recentRemove:id=>call('recentRemove',{id}),
   aiStatus:()=>call('aiStatus'),
@@ -122,7 +155,7 @@ export const bridge=android?{
   aiKeyClear:provider=>call('aiKeyClear',{provider}),
   aiRequest:request=>call('aiRequest',request),
   aiCancel:requestId=>call('aiCancel',{requestId}),
-  aiChatGptLogin:()=>call('aiChatGptLogin'),
+  aiChatGptLogin:options=>call('aiChatGptLogin',options),
   aiChatGptCancel:()=>call('aiChatGptCancel'),
   aiChatGptLogout:()=>call('aiChatGptLogout'),
   onClose:()=>{},closeReady:error=>call('close',{error}),

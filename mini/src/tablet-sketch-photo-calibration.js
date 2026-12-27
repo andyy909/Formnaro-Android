@@ -8,10 +8,7 @@ function isValidBounds({x, y, width, height}) {
     && width > 0 && height > 0;
 }
 
-function getReferenceSegment(first, second, millimetres) {
-  if (!Number.isFinite(millimetres) || millimetres <= 0) {
-    throw new Error('Eine positive Länge in Millimetern eingeben.');
-  }
+function getReferenceSegment(first, second) {
   if (!isFinitePoint(first) || !isFinitePoint(second)) {
     throw new Error('Zwei gültige Referenzpunkte auswählen.');
   }
@@ -25,13 +22,37 @@ function getReferenceSegment(first, second, millimetres) {
   return {dx, dy, distance};
 }
 
+function requirePositiveLength(millimetres) {
+  if (!Number.isFinite(millimetres) || millimetres <= 0)
+    throw new Error('Eine positive Länge in Millimetern eingeben.');
+}
+
+export function placeSketchPhoto(view, {width, height, metricWidthMm, metricHeightMm}) {
+  const markerCamScale = [metricWidthMm, metricHeightMm].every(size => Number.isFinite(size) && size > 0);
+  const fit = .8 * Math.min(view.width / width, view.height / height);
+  const photoWidth = markerCamScale ? metricWidthMm : width * fit;
+  const photoHeight = markerCamScale ? metricHeightMm : height * fit;
+  return {markerCamScale, bounds: {
+    x: view.x + (view.width - photoWidth) / 2,
+    y: view.y + (view.height - photoHeight) / 2,
+    width: photoWidth,
+    height: photoHeight,
+  }};
+}
+
+export function sketchPhotoDistance(first, second) {
+  return getReferenceSegment(first, second).distance;
+}
+
 export function measureSketchPhoto(first, second, expectedMm) {
-  const {distance: measuredMm} = getReferenceSegment(first, second, expectedMm);
+  requirePositiveLength(expectedMm);
+  const measuredMm = sketchPhotoDistance(first, second);
   return {measuredMm, expectedMm, deviationMm: measuredMm - expectedMm};
 }
 
 export function calibrateSketchPhoto(bounds, first, second, millimetres) {
-  const {dx, dy, distance} = getReferenceSegment(first, second, millimetres);
+  requirePositiveLength(millimetres);
+  const {dx, dy, distance} = getReferenceSegment(first, second);
   const [anchorX, anchorY] = first;
   if (!bounds || !isValidBounds(bounds)) {
     throw new Error('Die Fotovorlage hat ungültige Abmessungen.');

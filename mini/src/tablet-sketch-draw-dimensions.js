@@ -1,4 +1,8 @@
 import { openTabletDimensionPad, closeTabletDimensionPad } from './tablet-number-pad.js';
+import {
+  createSketchDimensionPrefs,
+  filterSketchDimensionEntries,
+} from './tablet-sketch-dimension-prefs.js';
 
 const labels = { length: 'Länge', radius: 'Radius', diameter: 'Durchmesser', x: 'X', y: 'Y', dx: 'ΔX', dy: 'ΔY' };
 const axes = { x: { arrow: '→', description: 'X · waagerecht' }, y: { arrow: '↑', description: 'Y · senkrecht' } };
@@ -22,7 +26,9 @@ export function editTabletDrawingDimension(anchor, key, measurement, reportError
   });
 }
 
-export function createTabletDrawingDimensions(reportError) {
+export function createTabletDrawingDimensions(reportError, options = {}) {
+  const { prefs: externalPrefs, onChange } = options;
+  const prefs = externalPrefs ?? createSketchDimensionPrefs();
   const row = document.createElement('div');
   row.className = 'tablet-drawing-dimensions';
   row.setAttribute('role', 'group');
@@ -40,35 +46,32 @@ export function createTabletDrawingDimensions(reportError) {
     return {button, direction, amount};
   });
 
-  const radiusKey = 'formnaro-tablet-sketch-show-radius';
-  const readRadius = () => { try { return localStorage.getItem(radiusKey) === '1'; } catch { return false; } };
-  let showRadius = readRadius();
-  const allKey = 'formnaro-tablet-sketch-show-dimensions';
-  const readAll = () => { try { return localStorage.getItem(allKey) !== '0'; } catch { return true; } };
-  let showAll = readAll();
   const allToggle = document.createElement('button');
   allToggle.type = 'button';
   allToggle.hidden = true;
   allToggle.onclick = () => {
-    showAll = !showAll;
-    try { localStorage.setItem(allKey, showAll ? '1' : '0'); } catch { /* setting stays for this session */ }
+    prefs.set('showDimensions', !prefs.values.showDimensions);
     show(lastMeasurement);
+    onChange?.(prefs.values);
   };
   const radiusToggle = document.createElement('button');
   radiusToggle.type = 'button';
   radiusToggle.hidden = true;
   radiusToggle.onclick = () => {
-    showRadius = !showRadius;
-    try { localStorage.setItem(radiusKey, showRadius ? '1' : '0'); } catch { /* setting stays for this session */ }
+    prefs.set('showRadius', !prefs.values.showRadius);
     show(lastMeasurement);
+    onChange?.(prefs.values);
   };
   row.append(radiusToggle, allToggle);
   let lastMeasurement;
 
   function show(measurement) {
     lastMeasurement = measurement;
+    const showAll = prefs.values.showDimensions;
+    const showRadius = prefs.values.showRadius;
     row.hidden = !measurement;
-    // Dimensions along straight lines are always shown; the radius can be switched on.
+    // Die Schalter spiegeln die gespeicherten Einstellungen; ausgeblendete Maße
+    // werden über filterSketchDimensionEntries aus der Leiste entfernt.
     const hasRadius = measurement?.values?.radius !== undefined;
     allToggle.hidden = !measurement;
     allToggle.textContent = showAll ? 'Maße ausblenden' : 'Maße einblenden';
@@ -76,7 +79,7 @@ export function createTabletDrawingDimensions(reportError) {
     radiusToggle.hidden = !hasRadius || !showAll;
     radiusToggle.textContent = showRadius ? 'Radius ausblenden' : 'Radius einblenden';
     radiusToggle.setAttribute('aria-pressed', String(showRadius));
-    const values = Object.entries(measurement?.values ?? {}).filter(([key]) => showAll && (showRadius || key !== 'radius'));
+    const values = Object.entries(filterSketchDimensionEntries(measurement?.values ?? {}, prefs.values));
     for (const [index, {button, direction, amount}] of fields.entries()) {
       const entry = values[index];
       button.hidden = !entry;

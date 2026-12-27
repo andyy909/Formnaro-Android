@@ -1,6 +1,6 @@
 import { sketchContourHandles } from './sketch-align.js';
 import { sketchLiteral } from './sketch-constraints-data.js';
-import { appendProfileLoop, profileElementSamples, profileLines } from './sketch-profile.js';
+import { appendProfileLoop, profileElementExtrema, profileElementSamples, profileLines } from './sketch-profile.js';
 
 // Contour hit tests and legacy rectangle upgrade for dragging a whole profile.
 const JOIN_TOLERANCE = 1e-7;
@@ -82,6 +82,26 @@ export function sketchContourDragHandles(sketch, data, loopId) {
   return sketchContourHandles(sketch, handles, source).filter(
     (index) => index >= 0 && index < handles.length,
   );
+}
+
+export function sketchFrameHandles(sketch, data, first, last) {
+  const min = first.map((value, axis) => Math.min(value, last[axis]));
+  const max = first.map((value, axis) => Math.max(value, last[axis]));
+  const within = point => point.every((value, axis) => value >= min[axis] && value <= max[axis]);
+  if (!data.geometry) {
+    const points = data.resolved?.points ?? [];
+    return sketch.kind === 'polygon' && points.every(within) ? points.map((_, index) => index) : [];
+  }
+  const inside = new Set(data.geometry.elements.filter(element => profileElementExtrema(element).every(within)).map(element => element.id));
+  const inLoops = new Set();
+  const included = new Set();
+  for (const loop of sketch.loops) {
+    loop.elements.forEach(id => inLoops.add(id));
+    if (loop.elements.every(id => inside.has(id))) loop.elements.forEach(id => included.add(id));
+  }
+  for (const id of inside) if (!inLoops.has(id)) included.add(id);
+  return data.handles.flatMap((handle, index) =>
+    handle.references.some(ref => included.has(ref.id)) ? [index] : []);
 }
 
 export function legacyRectangleProfile(sketch) {

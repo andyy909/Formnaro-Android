@@ -5,6 +5,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -67,6 +70,23 @@ final class TabletFnpackFiles {
         File file = files.get(id);
         if (file == null) throw new IOException("Geöffnete Geometriepaket-Quelle fehlt.");
         return file;
+    }
+
+    File exportFile(String id, String format) throws IOException {
+        File source = file(id);
+        if ("glb".equals(format)) {
+            ByteBuffer header = ByteBuffer.wrap(range(id, 0, 20)).order(ByteOrder.LITTLE_ENDIAN);
+            if (header.getInt() != 0x46546c67 || header.getInt() != 2 || header.getInt() != source.length()
+                    || header.getInt() <= 0 || header.getInt() != 0x4e4f534a)
+                throw new IOException("Ungültige GLB-Ausgabe.");
+        } else if ("3dm".equals(format)) {
+            String header = new String(range(id, 0, 32), StandardCharsets.US_ASCII);
+            if (!header.startsWith("3D Geometry File Format ") || source.length() <= 32)
+                throw new IOException("Ungültige 3DM-Ausgabe.");
+        } else {
+            throw new IOException("Unbekanntes Exportformat.");
+        }
+        return source;
     }
 
     byte[] range(String id, long position, int size) throws IOException {

@@ -22,6 +22,13 @@ export function createCadAlignMarkers({ viewport, projectPoint, getPreferences, 
   const box = document.createElementNS(ns, 'path');
   box.classList.add('cad-align-box');
   svg.append(box);
+  const rails = Array.from({ length: 3 }, (_, axis) => {
+    const rail = document.createElementNS(ns, 'path');
+    rail.classList.add('cad-align-rail');
+    rail.dataset.guideAxis = String(axis);
+    svg.append(rail);
+    return rail;
+  });
   const rows = [];
   for (let axis = 0; axis < 3; axis++)
     for (const mode of ['min', 'center', 'max']) {
@@ -32,6 +39,7 @@ export function createCadAlignMarkers({ viewport, projectPoint, getPreferences, 
       button.dataset.alignAxis = String(axis);
       button.dataset.alignMode = mode;
       button.innerHTML = '<span class="cad-align-dot"></span>';
+      line.classList.add('cad-align-leader');
       svg.append(line);
       root.append(button);
       button.addEventListener('pointerdown', (event) => {
@@ -88,6 +96,7 @@ export function createCadAlignMarkers({ viewport, projectPoint, getPreferences, 
         }
     box.setAttribute('d', edgePaths.join(' '));
     for (let axis = 0; axis < 3; axis++) {
+      const positions = [];
       // Choose the outermost projected parallel edge, away from the part centre.
       const edges = corners
         .flatMap((a, n) => {
@@ -151,20 +160,27 @@ export function createCadAlignMarkers({ viewport, projectPoint, getPreferences, 
           if (best) ({ x, y } = best);
         }
         occupied.push({ x, y });
+        positions.push(`${x} ${y}`);
         row.button.style.left = x + 'px';
         row.button.style.top = y + 'px';
         row.line.setAttribute('d', `M ${a.x - rect.left} ${a.y - rect.top} L ${x} ${y}`);
         const english = getPreferences().language === 'en',
+          worldLabels = english
+            ? [['Left', 'Centre', 'Right'], ['Front', 'Centre', 'Back'], ['Bottom', 'Centre', 'Top']]
+            : [['Links', 'Mitte', 'Rechts'], ['Vorne', 'Mitte', 'Hinten'], ['Unten', 'Mitte', 'Oben']],
+          edges = axisNames[axis] === 'XYZ'[axis] ? worldLabels[axis]
+            : english ? ['Minimum', 'Centre', 'Maximum'] : ['Minimum', 'Mitte', 'Maximum'],
           label =
             axisNames[axis] +
             ': ' +
-            (english ? ['Minimum', 'Centre', 'Maximum'] : ['Minimum', 'Mitte', 'Maximum'])[index] +
+            edges[index] +
             (english ? ' align' : ' ausrichten');
         row.button.title = label;
         row.button.setAttribute('aria-label', label);
         row.button.classList.toggle('already-aligned', !plans[axis][row.mode].length);
         row.button.disabled = !plans[axis][row.mode].length;
       }
+      rails[axis].setAttribute('d', `M ${positions.join(' L ')}`);
     }
   }
   return {

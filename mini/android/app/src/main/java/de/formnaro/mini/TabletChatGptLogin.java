@@ -57,6 +57,7 @@ final class TabletChatGptLogin {
     private static final String TOKENS = ISSUER + "/api/accounts/oauth/token";
     private static final String DISCOVERY = ISSUER + "/.well-known/openid-configuration";
     private static final String CALLBACK_PATH = "/auth/callback";
+    private static final String DYNAMIC_CLIENT = "dynamic_agent_client";
     private static final String VAULT_KEY = "chatgpt.session";
     private static final int MAX_REQUEST = 16 * 1024;
     private static final int MAX_JSON = 1024 * 1024;
@@ -94,11 +95,14 @@ final class TabletChatGptLogin {
             problem = error.getMessage();
         }
         try {
+            Pending current = pending;
             boolean connected = account != null && validText(account.optString("accessToken"))
                     && hasScope(account, "chatgpt.tokens.use.direct");
             return new JSONObject()
                     .put("connected", connected)
-                    .put("pending", pending != null)
+                    .put("registered", account != null && issuedClientId(account.optString("clientId")))
+                    .put("pending", current != null)
+                    .put("callbackReceived", current != null && current.claimed)
                     .put("email", account == null ? "" : account.optString("email"))
                     .put("message", problem == null ? message : problem);
         } catch (Exception error) {
@@ -107,14 +111,25 @@ final class TabletChatGptLogin {
     }
 
     /** Opens the browser and waits for the loopback callback. */
-    JSONObject start() {
+    JSONObject start(boolean newAccount, boolean chooseBrowser, boolean restart) {
         if (closed) {
             message = "ChatGPT-Anmeldung ist nicht verfügbar.";
             return status();
         }
+        if (restart) {
+            Pending running;
+            synchronized (stateLock) {
+                running = pending;
+                if (running != null && running.claimed) return status();
+                if (running != null) {
+                    newAccount = running.newAccount;
+                    finish(running, "Anmeldung wird neu gestartet.");
+                }
+            }
+        }
         final Pending login;
         try {
-            login = prepareLogin();
+            login = prepareLogin(newAccount);
         } catch (Exception error) {
             message = error.getMessage() == null ? "Anmeldung konnte nicht gestartet werden."
                     : error.getMessage();
@@ -144,12 +159,12 @@ final class TabletChatGptLogin {
             Thread serving = new Thread(() -> serve(login), "formnaro-chatgpt-accept");
             serving.setDaemon(true);
             serving.start();
-            String address = authorizeUrl(login, login.hostId);
+            String address = authorizeUrl(login);
             boolean opened = false;
             synchronized (stateLock) {
                 if (pending == login && !login.closed) {
                     message = "Anmeldung im Browser abschließen …";
-                    openBrowser(login, address);
+                    openBrowser(login, address, chooseBrowser);
                     opened = true;
                 }
             }
@@ -163,18 +178,23 @@ final class TabletChatGptLogin {
         return status();
     }
 
-    private Pending prepareLogin() throws Exception {
+    private Pending prepareLogin(boolean newAccount) throws Exception {
         JSONObject account = readAccount();
         String hostId = account == null ? "" : account.optString("hostId");
         boolean freshHost = !hostId.startsWith("urn:uuid:");
         if (freshHost) hostId = "urn:uuid:" + UUID.randomUUID();
+        Pending login = new Pending(randomToken(), randomToken(), randomToken());
+        login.newAccount = newAccount;
+        if (!newAccount && account != null && issuedClientId(account.optString("clientId"))) {
+            login.clientId = account.getString("clientId");
+            login.subject = account.getString("subject");
+        }
         ServerSocket server;
         try {
             server = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
         } catch (IOException error) {
             throw new IOException("Lokaler Rückkanal konnte nicht geöffnet werden.", error);
         }
-        Pending login = new Pending(randomToken(), randomToken(), randomToken());
         login.server = server;
         login.host = "127.0.0.1:" + server.getLocalPort();
         login.redirect = "http://" + login.host + CALLBACK_PATH;
@@ -307,14 +327,14 @@ final class TabletChatGptLogin {
         vault.put(VAULT_KEY, account.toString());
     }
 
-    private void openBrowser(Pending login, String address) {
+    private void openBrowser(Pending login, String address, boolean chooseBrowser) {
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(address));
         activity.runOnUiThread(() -> {
             synchronized (stateLock) {
                 if (pending != login || login.closed) return;
             }
             try {
-                activity.startActivity(intent);
+                activity.startActivity(chooseBrowser ? Intent.createChooser(intent, "Browser für ChatGPT auswählen") : intent);
             } catch (Exception error) {
                 finish(login, "Anmeldebrowser konnte nicht geöffnet werden. Bitte den Standardbrowser prüfen.");
             }
@@ -398,19 +418,27 @@ final class TabletChatGptLogin {
             send(client, 409, "Diese Anmeldung wurde bereits verarbeitet.");
             return;
         }
+        boolean browserAcknowledged = false;
         try {
             if (callback.params.containsKey("error")) {
+                if ("subscription_sharing_user_not_eligible".equals(callback.params.get("error"))) {
+                    throw new IOException("OpenAI hat die Abo-Nutzung für dieses Konto oder diesen Arbeitsbereich nicht freigegeben.");
+                }
                 throw new IOException("Anmeldung abgebrochen oder von OpenAI abgelehnt.");
             }
-            String clientId = callback.params.get("client_id");
+            String clientId = callbackClientId(login.clientId, callback.params.get("client_id"));
             String code = callback.params.get("code");
-            if (!validText(clientId, 256) || "dynamic_agent_client".equals(clientId) || !validText(code, 8192)) {
+            if (!validText(code, 8192)) {
                 throw new IOException("Unvollständige oder abweichende Kontoregistrierung.");
             }
+            message = "Rückmeldung erhalten. Formnaro prüft die Anmeldung …";
+            send(client, 200, "Rückmeldung erhalten. Kehre zu Formnaro zurück, um den Anmeldestatus zu sehen.");
+            closeQuietly(client);
+            browserAcknowledged = true;
             Response exchanged = exchange(form("grant_type", "authorization_code", "client_id", clientId,
                     "code", code, "code_verifier", login.verifier, "redirect_uri", login.redirect,
                     "resource", RESOURCE));
-            JSONObject verified = identity(identityToken(exchanged.body), clientId, login.nonce, null,
+            JSONObject verified = identity(identityToken(exchanged.body), clientId, login.nonce, login.subject,
                     System.currentTimeMillis());
             JSONObject credentials = credentials(exchanged.body, null, System.currentTimeMillis());
             synchronized (accountLock) {
@@ -427,10 +455,11 @@ final class TabletChatGptLogin {
                 }
                 persist(account);
             }
-            send(client, 200, "Du bist in Formnaro mit ChatGPT angemeldet. Dieses Browserfenster kann geschlossen werden.");
             finish(login, null);
         } catch (Exception error) {
-            send(client, 400, "Die Anmeldung konnte nicht abgeschlossen werden. Details stehen in Formnaro.");
+            if (!browserAcknowledged) {
+                send(client, 400, "Die Anmeldung konnte nicht abgeschlossen werden. Details stehen in Formnaro.");
+            }
             finish(login, error.getMessage() == null ? "Anmeldung fehlgeschlagen." : error.getMessage());
         }
     }
@@ -493,6 +522,9 @@ final class TabletChatGptLogin {
         if (response.status < 200 || response.status >= 300) {
             if ("invalid_grant".equals(response.body.optString("error"))) {
                 throw new AuthException("ChatGPT-Anmeldung abgelaufen. Bitte erneut anmelden.", true);
+            }
+            if ("subscription_sharing_user_not_eligible".equals(response.body.optString("error"))) {
+                throw new AuthException("OpenAI hat die Abo-Nutzung für dieses Konto oder diesen Arbeitsbereich nicht freigegeben.", false);
             }
             throw new AuthException("ChatGPT-Anmeldung fehlgeschlagen (HTTP " + response.status + ").", false);
         }
@@ -637,11 +669,25 @@ final class TabletChatGptLogin {
         }
     }
 
-    private static String authorizeUrl(Pending login, String hostId) throws Exception {
+    private static boolean issuedClientId(String clientId) {
+        return validText(clientId, 256) && !DYNAMIC_CLIENT.equals(clientId);
+    }
+
+    static String callbackClientId(String pendingClientId, String returnedClientId) throws IOException {
+        if (DYNAMIC_CLIENT.equals(pendingClientId)) {
+            if (issuedClientId(returnedClientId)) return returnedClientId;
+        } else if (issuedClientId(pendingClientId) &&
+                (returnedClientId == null || pendingClientId.equals(returnedClientId))) {
+            return pendingClientId;
+        }
+        throw new IOException("Unvollständige oder abweichende Kontoregistrierung.");
+    }
+
+    private static String authorizeUrl(Pending login) throws Exception {
         StringBuilder query = new StringBuilder();
-        append(query, "client_id", "dynamic_agent_client");
-        append(query, "agent_name_hint", "Formnaro");
-        append(query, "ext_agent_host_id", hostId);
+        append(query, "client_id", login.clientId);
+        if (DYNAMIC_CLIENT.equals(login.clientId)) append(query, "agent_name_hint", "Formnaro");
+        append(query, "ext_agent_host_id", login.hostId);
         append(query, "response_type", "code");
         append(query, "redirect_uri", login.redirect);
         append(query, "scope", SCOPES);
@@ -930,6 +976,9 @@ final class TabletChatGptLogin {
         String host = "";
         String redirect = "";
         String hostId = "";
+        String clientId = DYNAMIC_CLIENT;
+        String subject;
+        boolean newAccount;
         boolean freshHost;
         volatile ScheduledFuture<?> timer;
         volatile ExecutorService workers;

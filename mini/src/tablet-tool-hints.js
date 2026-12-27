@@ -45,6 +45,7 @@ const TOOL_HINTS = {
   'tablet-gestures': 'Öffnet die Gesteneinstellungen für Finger, Stift und Ansicht.',
   'tablet-face-sketches': 'Öffnet vom PC gesendete Flächenskizzen. Erscheint nur bei Eingang.',
   'tablet-cad-project': 'Öffnet das CAD-Projekt mit Baum, Flächen und Bohrungen.',
+  'tablet-sketch-hidden-edges': 'Blendet die verdeckten Kanten des Bezugskörpers als Führungslinie in der Skizze ein oder aus.',
 
   // Ansicht
   move: 'Verschiebt das markierte Teil am Achsenpfeil. Zuerst markieren.',
@@ -81,7 +82,7 @@ const SHAPE_HINTS = {
 
 // Schaltflächen der Skizzenleiste tragen keinen eindeutigen Schlüssel; ihr aria-label genügt.
 const LABEL_HINTS = {
-  'Stift erkennen': 'Erkennt einen gezeichneten Strich als Linie oder Kreis.',
+  'Stift erkennen': 'Erkennt Linie, Bogen, Kreis oder Langloch. Kurz halten und zum Einfügen abheben.',
   'Linie zeichnen': 'Zeichnet eine gerade Linie zwischen zwei Punkten mit Fang.',
   'Kreis zeichnen': 'Zeichnet einen Kreis. Wähle vorher Außen oder Loch als Rolle.',
   'Kreis durch 3 Punkte': 'Zeichnet einen Kreis durch drei angetippte Punkte.',
@@ -91,13 +92,22 @@ const LABEL_HINTS = {
   'Punkte wählen und ziehen': 'Wählt Konturpunkte aus und zieht sie an eine neue Stelle.',
   'Kontur verschieben': 'Verschiebt die gewählte Kontur mit Finger oder Stift.',
   'Größe ändern': 'Skaliert die gewählte Kontur über einen Griff.',
-  Ausrichten: 'Richtet einen Konturpunkt am angetippten Zielpunkt aus. Achse vorher wählen.',
+  Ausrichten: 'Richtet markierte Konturen an den X- und Y-Punkten oder an einer festen Referenz aus.',
+  Gruppieren: 'Verbindet markierte Konturen zu einer gemeinsam verschiebbaren Gruppe.',
+  'Gruppe lösen': 'Löst die gewählte Gruppe in ihre einzelnen Konturen auf.',
+  Kopieren: 'Kopiert die ausgewählte Skizzengeometrie in die Zwischenablage.',
+  Einfügen: 'Fügt eine versetzte Kopie der Skizzengeometrie ein.',
+  'Skizzenleiste anpassen': 'Öffnet die Einstellungen für Position und Reihenfolge der Skizzenwerkzeuge.',
   'Ansicht verschieben und zoomen': 'Verschiebt die Skizzenansicht und zoomt mit zwei Fingern.',
   Einpassen: 'Passt die Skizze so an, dass die ganze Kontur sichtbar ist.',
   Rückgängig: 'Nimmt den letzten Zeichenschritt in der Skizze zurück.',
   Wiederholen: 'Stellt den zuletzt zurückgenommenen Zeichenschritt wieder her.',
   'Raster einstellen': 'Öffnet die Rastereinstellungen mit Abstand und Fangpunkten.',
   'Maße und Details': 'Blendet Maße, Konturrolle und Rastereinstellungen ein oder aus.',
+  'Maße': 'Zeichnungsmaße (Länge, Radius, Durchmesser) ein- oder ausblenden.',
+  'Ecken verrunden': 'Zwei gerade Kanten antippen und den Verrundungsradius eingeben.',
+  'Kante stutzen': 'Zu stutzende Kante antippen, dann die Schnittkante.',
+  'Kontur versetzen': 'Geschlossene Kontur antippen, Abstand ziehen und bestätigen.',
   'Zeichnen üben': 'Startet eine Übung mit Schritt-für-Schritt-Anleitung.',
 };
 

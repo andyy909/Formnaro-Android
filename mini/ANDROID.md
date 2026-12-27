@@ -1,7 +1,7 @@
 # Formnaro CAD für Android
 
-Die öffentliche GitHub-Ausgabe ist **0.7.0** (Versionscode 70). Der
-[Download mit Versionshinweisen](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.7.0)
+Die öffentliche GitHub-Ausgabe ist **0.12.4** (Versionscode 98). Der
+[Download mit Versionshinweisen](https://github.com/andyy909/Formnaro-Android/releases/tag/v0.12.4)
 enthält die signierte APK. Die App verwendet keine Samsung-spezifischen APIs.
 
 ## Voraussetzungen und Installation
@@ -19,6 +19,21 @@ Die GitHub-APK verwendet ab 0.6.0-r4 den aktuellen Formnaro-App-Schlüssel.
 Bei einem Signaturkonflikt die vorhandene App mit ihren lokalen Projekten
 installiert lassen. Der Entwicklungsbuild aus dem Buildhelfer verwendet eine
 separate Debug-Signatur.
+
+## Beispiele ab 0.11.1
+
+Auf der leeren Arbeitsfläche und in der **Bibliothek** stehen zwei
+Beispiele offline bereit. Sichere ein eigenes Projekt vor dem Wechsel.
+Änderungen an der Arbeitskopie lassen die eingebauten Vorlagen unverändert.
+
+- **MarkerCam-Karte** öffnet ein einzelnes Teil mit acht Öffnungen.
+  Teil auswählen und **Foto aus** oder **Foto ein** antippen.
+  **Speichern** erhält die Fotofläche im Mini-Projekt (`.fmini`).
+  STL enthält ausschließlich die Geometrie. Die Fotomessung ist ein
+  Anschauungsbeispiel und keine kalibrierte Maßreferenz.
+- **Präzisionsschraubstock** öffnet das CAD-Projekt mit 38 Teilen
+  (`.fnpack`). Das erste Laden kann länger dauern. Änderungen über
+  **Kopie speichern** sichern.
 
 ## Bedienung
 
@@ -67,7 +82,8 @@ erst vollständig veröffentlicht. Diese Mechanismen ersetzen keine exportierten
 Sicherheitskopien und garantieren keinen Erhalt eines gerade noch laufenden
 Rechenschritts bei Stromausfall oder erzwungenem Prozessende.
 
-`.fmini` bleibt Format 1 und ist mit Mini 0.5 für Windows austauschbar.
+`.fmini` bleibt Format 1. Für Teile mit Foto muss die Zielversion
+das optionale Feld `partPhoto` unterstützen.
 
 ## KI auf dem Tablet und gemeinsamer Agentenchat
 
@@ -121,7 +137,7 @@ npm run test:touch
 npm run build:android
 ```
 
-Standardausgabe: `mini/work/android-output/Formnaro-Mini-Android-0.6.0-test1.apk`
+Standardausgabe: `mini/work/android-output/Formnaro-CAD-debug.apk`
 mit SHA256-Datei; `FORMNARO_ANDROID_OUTPUT` setzt ein anderes Ausgabeverzeichnis.
 Android-Build und Desktop-Build liegen getrennt unter `dist-android` und `dist`.
 Für die Android-Prüfung startet man einen frischen eigenen Emulator, installiert
@@ -145,3 +161,54 @@ fflate und die Symbole gelten auch für die Android-Ausgabe.
 
 Technische Quellen: [lokale WebView-Inhalte](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content),
 [Android-Dateiauswahl](https://developer.android.com/training/data-storage/shared/documents-files).
+
+## MarkerCam als separate App
+
+**MarkerCam → MarkerCam-App öffnen** startet die auf dem Gerät installierte
+App. Wähle dort Kamera oder Messplatte. Bei zwei Geräten koppelst du Handy
+und Tablet direkt in MarkerCam. Die Messplatte und ihre Kalibrierung bleiben
+in MarkerCam. Formnaro benötigt zum Bauen kein MarkerCam-Modul.
+
+Öffne das festgehaltene Fototeil von der Messplatte aus in Formnaro.
+Formnaro übernimmt die Außenkontur, Öffnungen und, soweit mitgeschickt,
+Höhe und Foto in einen eigenen Skizzenentwurf. Die Übergabe erfolgt lokal
+über Android mit dem Format `MarkerCamPart1`. Geteilte PNG-Vorlagen mit
+MarkerCam-Maßstab lassen sich weiterhin in der Skizze verwenden.
+
+Im lokalen Quellstand kann jedes Teil zusätzlich `contourQuality` in Version 1
+enthalten. Ring 0 bezeichnet die Außenkontur, weitere Indizes folgen der
+Reihenfolge der Öffnungen. Hinweise zum Durchlicht erscheinen beim Import.
+Eine Prüfmeldung verändert keine Geometrie und bestätigt keine Maßhaltigkeit.
+
+Mit MarkerCam ab Build 138 und Formnaro ab 0.12.1 (privater Build 94)
+öffnet **Teile in Formnaro öffnen** eine Auswahl. Die Platte schickt pro
+Teil die eigene Kontur, Öffnungen, Höhe und optional ein freigestelltes
+WebP. Der Gruppenimport per MarkerCamParts1 legt nummerierte Entwürfe und
+einzelne Körper im aktuellen Projekt an. Die Abstände bleiben erhalten.
+Bei vorhandenem Modell wird der Scan daneben gesetzt. **Rückgängig** nimmt
+alle hinzugefügten Körper gemeinsam zurück. Die Fotoentwürfe bleiben unter
+**2D-Skizze → Foto-Skizzen öffnen** verfügbar. Wähle genau einen Körper
+für **Foto aus** oder **Foto ein**. Die Projektdatei (.fmini) speichert die
+Sichtbarkeit getrennt. Ohne gültige Messhöhe gilt die Vorgabe 3 mm.
+
+**Foto anheben · ab 0.12.2 (privater Build 95)**
+
+Ab 0.12.3 (96) prüft Formnaro nach dem Wiederaufbau des Netzes Volumen und Öffnungen. Bei Abweichungen werden die überlappenden Flächen nach Höhenstufen neu berechnet. Ist das Ergebnis weiterhin unplausibel, bleibt die Platte unverändert. Ab 0.12.4 (97) lässt der GLB-Export bei Aufbauten Dreiecke weg, die im Ausgabeformat exakt keine Fläche mehr haben. Das bearbeitbare Netz bleibt erhalten. Bei Aufbauten aus Build 95 mit gemeinsamen Kanten die Bereiche erneut öffnen und übernehmen.
+
+1. Einen einzelnen sichtbaren, entsperrten Fotokörper auf der Arbeitsfläche auswählen. Bei einer Platine entspricht die Grundhöhe der Platinenstärke. Eventuell darüber gelegte Hilfsquader separat ausblenden.
+2. **Foto anheben** antippen. Auf dem Foto ein Rechteck oder Oval aufziehen. Für kleine Bauteile mit **+** vergrößern und mit **Verschieben** die Ansicht bewegen. Danach wieder **Rechteck** oder **Oval** wählen.
+3. Die **Höhe über Platine** in Millimetern eintragen. Der Wert wird ab der ursprünglichen Oberfläche gemessen. Die Höhe stammt aus der Eingabe. Das Foto liefert die Lage und das Aussehen. Den Rahmen verschieben oder an seinen Ecken ändern. Gleiche Taster mit **Duplizieren** kopieren. Pro Fototeil sind bis zu 100 Bereiche möglich.
+4. **Übernehmen** erstellt einen zusammenhängenden Körper. Außerhalb der Kontur und in Bohrungen bleibt die Fläche frei. Überlappungen erhalten die größere Höhe. Die Oberseiten zeigen die passenden Fotoausschnitte. An den Seiten werden Randpixel gestreckt.
+5. Mit **Foto anheben** die gespeicherten Bereiche erneut bearbeiten oder entfernen. **Rückgängig** nimmt die Übernahme als einen Schritt zurück. Das Projekt als **.fmini** sichern. GLB enthält das Modell mit Foto, STL die Geometrie. FNPACK, 3DM, Fotoübergabe zum PC und die Plattenzeichnung unterstützen nur flache Fototeile.
+
+Für den direkten Empfang eines einzelnen Handyfotos im selben WLAN wähle
+**MarkerCam → Foto über WLAN empfangen**. Kopple das Handy bei Bedarf über
+**Tablet koppeln** mit dem angezeigten Code. Lass Formnaro im Vordergrund.
+Beim App-Wechsel gibt Formnaro den Empfangsport für die Messplatte frei.
+Ist MarkerCam auf dem Tablet installiert, öffne für den nächsten direkten
+WLAN-Empfang wieder den Empfangsdialog. Die Kopplung bleibt gespeichert.
+
+Die 1:1-Ansicht technischer Zeichnungen nutzt die lokalen Displaydaten und
+berücksichtigt bereits in Formnaro gespeicherte Korrekturen. Neue Messplatten-
+Einstellungen der separaten App werden nicht synchronisiert. Prüfe die
+50-mm-Strecke am Bildschirm.
