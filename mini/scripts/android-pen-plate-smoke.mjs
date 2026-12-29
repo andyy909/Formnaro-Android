@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {isAppPage, settleReply} from './android-webview-qa.mjs';
 
 const device = process.env.FORMNARO_ANDROID_TEST_DEVICE || 'emulator-5566';
 const app = 'de.formnaro.cad.tabletpilot';
@@ -39,12 +40,7 @@ function cdp(method, params = {}) {
       pending.delete(id);
       reject(Error('CDP timed out: ' + method));
     }, 15_000);
-    pending.set(id, data => {
-      clearTimeout(timer);
-      pending.delete(id);
-      if (data.error) reject(Error(JSON.stringify(data.error)));
-      else resolve(data.result);
-    });
+    pending.set(id, {timer, resolve, reject});
     socket.send(JSON.stringify({id, method, params}));
   });
 }
@@ -256,13 +252,13 @@ async function run() {
   port = adb('forward', 'tcp:0', 'localabstract:' + debugSocket);
   const page = await poll(async () => {
     const tabs = await (await fetch('http://127.0.0.1:' + port + '/json')).json();
-    return tabs.find(tab => tab.url.includes('appassets.androidplatform.net'));
+    return tabs.find(isAppPage);
   }, 'Android appassets WebView');
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   socket.onmessage = event => {
     const data = JSON.parse(event.data);
-    if (data.id) pending.get(data.id)?.(data);
+    settleReply(pending, data);
     if (data.method === 'Runtime.exceptionThrown') errors.push(data.params);
   };
   await cdp('Runtime.enable');
