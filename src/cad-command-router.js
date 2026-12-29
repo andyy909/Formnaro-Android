@@ -1843,30 +1843,29 @@ export function createCadCommandRouter({
             build: (p, context) => service.rebuild(p, { baseline: context.baseline }),
           }),
           tools = createCadToolsNative({ oc, service, transactions: store });
-        if (
-          ![
-            'previewAlign',
-            'previewAnchor',
-            'previewWorkplane',
-            'previewPlace',
-            'previewLayOnFace',
-            'previewSplit',
-            'previewExtract',
-            'previewReferencePlacement',
-            'previewDrill',
-            'previewConvertDrill',
-            'previewRebindDrills',
-            'previewEditDrill',
-            'previewDetachDrillPattern',
-            'previewGroup',
-            'previewEditSource',
-            'previewSuppressSource',
-            'previewDissolve',
-          ].includes(operation.name)
-        )
+        const name = operation.name;
+        const preview = new Map([
+          ['previewAlign', tools.previewAlign],
+          ['previewAnchor', tools.previewAnchor],
+          ['previewWorkplane', tools.previewWorkplane],
+          ['previewPlace', tools.previewPlace],
+          ['previewLayOnFace', tools.previewLayOnFace],
+          ['previewSplit', tools.previewSplit],
+          ['previewExtract', tools.previewExtract],
+          ['previewReferencePlacement', tools.previewReferencePlacement],
+          ['previewDrill', tools.previewDrill],
+          ['previewConvertDrill', tools.previewConvertDrill],
+          ['previewEditDrill', tools.previewEditDrill],
+          ['previewDetachDrillPattern', tools.previewDetachDrillPattern],
+          ['previewGroup', tools.previewGroup],
+          ['previewEditSource', tools.previewEditSource],
+          ['previewSuppressSource', tools.previewSuppressSource],
+          ['previewDissolve', tools.previewDissolve],
+        ]).get(name);
+        if (name !== 'previewRebindDrills' && typeof preview !== 'function')
           fail('INVALID_COMMAND', 'Unbekanntes natives CAD-Werkzeug.');
-        const drillOptions = CAD_PRECISE_TOOL_SCHEMAS[operation.name]
-          ? Object.keys(CAD_PRECISE_TOOL_SCHEMAS[operation.name].properties)
+        const drillOptions = CAD_PRECISE_TOOL_SCHEMAS[name]
+          ? Object.keys(CAD_PRECISE_TOOL_SCHEMAS[name].properties)
           : {
               previewRebindDrills: [
                 'id',
@@ -1917,9 +1916,9 @@ export function createCadCommandRouter({
               ],
               previewEditDrill: ['id', 'path', 'patch', 'positionReference', 'stopReference'],
               previewDetachDrillPattern: ['id', 'path', 'index'],
-            }[operation.name];
+            }[name];
         if (drillOptions) fields(operation.options, drillOptions);
-        if (operation.name === 'previewRebindDrills')
+        if (name === 'previewRebindDrills')
           return rebindCadDrillsCoordinated(project, operation.options, {
             oc,
             service,
@@ -1928,7 +1927,7 @@ export function createCadCommandRouter({
             freecadRun,
             collectConsumerChoices,
           });
-        const result = await tools[operation.name]({ ...operation.options, revision: store.revision() });
+        const result = await preview.call(tools, { ...operation.options, revision: store.revision() });
         return {
           project: result.project,
           ...(result.report ? { report: result.report } : {}),

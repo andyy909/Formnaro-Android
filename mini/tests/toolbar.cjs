@@ -2,7 +2,20 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 exports.runToolbarChecks=async({win,js,pause,check,proof})=>{
   async function capture(name){win.showInactive();await pause(200);fs.writeFileSync(path.join(proof,name),(await win.webContents.capturePage()).toPNG());win.hide();}
   const snap=()=>js('window.__mini.snapshot()'),depth=()=>js('window.__mini.history().past'),settled=()=>js('window.__mini.settled()');
-  async function click(id){const point=await js(`(()=>{const r=document.getElementById(${JSON.stringify(id)}).getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}})()`);win.webContents.sendInputEvent({type:'mouseMove',...point});win.webContents.sendInputEvent({type:'mouseDown',...point,button:'left',clickCount:1});win.webContents.sendInputEvent({type:'mouseUp',...point,button:'left',clickCount:1});await pause(70);await settled();}
+  async function click(id) {
+    const buttons = await js(`Array.from(document.querySelectorAll('button[id]'), button => {
+      const r = button.getBoundingClientRect();
+      return {id:button.id, x:Math.round(r.x+r.width/2), y:Math.round(r.y+r.height/2)};
+    })`);
+    const button = buttons.find(item => item.id === id);
+    assert.ok(button, 'Missing button ' + id);
+    const point = {x:button.x, y:button.y};
+    win.webContents.sendInputEvent({type:'mouseMove',...point});
+    win.webContents.sendInputEvent({type:'mouseDown',...point,button:'left',clickCount:1});
+    win.webContents.sendInputEvent({type:'mouseUp',...point,button:'left',clickCount:1});
+    await pause(70);
+    await settled();
+  }
   await js('window.__mini.actions.selectAll()');
   await check('familiar toolbar order, real loaded icons, accessible names and 1000px fit',async()=>{
     const expected=['copy','paste','duplicate','delete','undo','redo','show-all','visibility-tool','group','ungroup','align-tool','mirror-tool','place','measure','drop','repair','import','export'];
